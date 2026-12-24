@@ -9,6 +9,8 @@ import 'package:findora/core/widgets/brand_logo.dart';
 import 'package:findora/features/auth/application/auth_controller.dart';
 import 'package:findora/features/auth/domain/auth_user.dart';
 import 'package:findora/features/items/domain/item_model.dart';
+import 'package:findora/features/location/application/location_service.dart';
+import 'package:findora/features/location/domain/neighbourhood_location.dart';
 import 'package:findora/features/onboarding/application/onboarding_controller.dart';
 import 'package:findora/features/report/application/photo_processor.dart';
 
@@ -130,6 +132,26 @@ void main() {
       ),
       throwsA(isA<PhotoValidationException>()),
     );
+  });
+
+  test('LocationService searches addresses and NeighbourhoodLocation protects privacy', () {
+    final matches = LocationService.searchAddresses('Library');
+    expect(matches.length, 1);
+    expect(matches.first.addressLabel, 'Neighbourhood Library Plaza');
+
+    final geocoded = LocationService.reverseGeocode(11.0150, 76.9596);
+    expect(geocoded.neighbourhood, 'Oakridge');
+
+    const fuzzy = NeighbourhoodLocation(
+      latitude: 11.0187,
+      longitude: 76.9569,
+      neighbourhood: 'Maple Grove',
+      addressLabel: 'Maple Park North Gate',
+      privacyMode: LocationPrivacyMode.approximateZone,
+    );
+    expect(fuzzy.publicSummaryLabel, 'Near Maple Park North Gate (~250 m zone)');
+    expect(fuzzy.formattedCoordinates, contains('±250 m'));
+    expect(fuzzy.displayLatitude, closeTo(11.018, 0.0001));
   });
 
   test('Cards use friendly rounded corners', () {
@@ -798,6 +820,109 @@ void main() {
 
     expect(
       find.text('Unsupported file type. Choose a JPG, PNG, or WebP image.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'Location features support address search, draggable marker, current location, and privacy display',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Report Lost'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Pick on map'));
+    await tester.tap(find.text('Pick on map'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select location on map'), findsOneWidget);
+
+    // Address search filters suggestions and moves marker
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      ),
+      'Library',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Neighbourhood Library Plaza'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Near Neighbourhood Library Plaza (~250 m zone)'),
+      findsOneWidget,
+    );
+
+    // Drag the map marker
+    await tester.drag(
+      find.byKey(const Key('draggable-map-marker')),
+      const Offset(-80, 90),
+    );
+    await tester.pumpAndSettle();
+
+    // Snap back using Current location button inside map sheet
+    await tester.tap(find.text('Current'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Publicly shown as: Near Maple Park North Gate (~250 m zone)'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.text('Confirm Location'));
+    await tester.tap(find.text('Confirm Location'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select location on map'), findsNothing);
+
+    // Complete form and verify privacy-friendly location display on feed + detail
+    await tester.ensureVisible(find.byType(TextFormField).at(0));
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Blue bike helmet',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Matte blue commuter helmet with reflective strip.',
+    );
+
+    await tester.ensureVisible(find.text('Submit Lost Report'));
+    await tester.tap(find.text('Submit Lost Report'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blue bike helmet'), findsWidgets);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Maple Grove · Near Maple Park North Gate (~250 m zone)'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(
+      find.text('Maple Grove · Near Maple Park North Gate (~250 m zone)'),
+    );
+    await tester.tap(
+      find.text('Maple Grove · Near Maple Park North Gate (~250 m zone)'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Location area'), findsOneWidget);
+    expect(
+      find.textContaining('Privacy-friendly ~250 m zone shown'),
       findsOneWidget,
     );
   });

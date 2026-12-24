@@ -149,7 +149,7 @@ class NeighbourhoodItemCard extends StatelessWidget {
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
-                      '${item.neighbourhood} · ${item.landmark}',
+                      item.publicLocationLabel,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface,
                       ),
@@ -157,6 +157,14 @@ class NeighbourhoodItemCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (item.location?.isApproximate ?? false) ...[
+                    const SizedBox(width: AppSpacing.xxs),
+                    Icon(
+                      Icons.shield_outlined,
+                      size: 14,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ],
                   const SizedBox(width: AppSpacing.xs),
                   Container(
                     padding: const EdgeInsets.symmetric(

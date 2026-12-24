@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../location/domain/neighbourhood_location.dart';
 import '../../report/domain/report_photo.dart';
 
 /// Whether a neighbourhood post is reporting a missing or discovered item.
@@ -60,6 +61,7 @@ class ItemReport {
     this.contactDetail,
     this.storageDetails,
     this.additionalNotes,
+    this.location,
   });
 
   final String id;
@@ -81,7 +83,12 @@ class ItemReport {
   final String? contactDetail;
   final String? storageDetails;
   final String? additionalNotes;
+  final NeighbourhoodLocation? location;
 
   String? get primaryPhotoLabel =>
       photos.isNotEmpty ? photos.first.fileName : photoLabel;
+
+  String get publicLocationLabel => location != null
+      ? '${location!.neighbourhood} · ${location!.publicSummaryLabel}'
+      : '$neighbourhood · $landmark';
 }

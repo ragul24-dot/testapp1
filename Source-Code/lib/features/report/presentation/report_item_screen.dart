@@ -7,6 +7,10 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../items/domain/item_model.dart';
+import '../../location/application/location_service.dart';
+import '../../location/domain/neighbourhood_location.dart';
+import '../../location/presentation/widgets/interactive_location_map.dart';
+import '../../location/presentation/widgets/location_picker_sheet.dart';
 import '../domain/report_photo.dart';
 import 'widgets/photo_upload_picker.dart';
 
@@ -51,6 +55,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = TimeOfDay.now();
   ContactPreference _contactPreference = ContactPreference.inAppChat;
+  NeighbourhoodLocation _selectedLocation =
+      LocationService.currentUserLocation;
+  bool _hasCustomMapSelection = false;
 
   @override
   void initState() {
@@ -203,6 +210,15 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                     : 'e.g. Corner Café patio table #2',
                 prefixIcon: Icons.location_on_outlined,
                 textInputAction: TextInputAction.next,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedLocation = _selectedLocation.copyWith(
+                      addressLabel: value.trim().isEmpty
+                          ? _selectedLocation.addressLabel
+                          : value.trim(),
+                    );
+                  });
+                },
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return isLost
@@ -211,6 +227,66 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _openMapPicker,
+                      icon: const Icon(Icons.map_outlined, size: 18),
+                      label: const Text(
+                        'Pick on map',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _useCurrentLocation,
+                      icon: const Icon(Icons.my_location, size: 18),
+                      label: const Text(
+                        'Current location',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_hasCustomMapSelection) ...[
+                const SizedBox(height: AppSpacing.sm),
+                InteractiveLocationMap(
+                  location: _selectedLocation,
+                  height: 132,
+                  interactive: false,
+                ),
+              ],
+              const SizedBox(height: AppSpacing.xs),
+              Card(
+                child: SwitchListTile(
+                  value: _selectedLocation.isApproximate,
+                  onChanged: (approximate) {
+                    setState(() {
+                      _selectedLocation = _selectedLocation.copyWith(
+                        privacyMode: approximate
+                            ? LocationPrivacyMode.approximateZone
+                            : LocationPrivacyMode.exactLandmark,
+                      );
+                    });
+                  },
+                  title: const Text('Privacy-friendly location (~250 m)'),
+                  subtitle: Text(
+                    _selectedLocation.isApproximate
+                        ? 'Hides exact spot; displays "${_selectedLocation.publicSummaryLabel}"'
+                        : 'Shows exact landmark pin publicly',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.textMuted,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               if (isLost)
@@ -366,6 +442,32 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
         ContactPreference.inAppChat => '',
       };
 
+  Future<void> _openMapPicker() async {
+    final picked = await showLocationPickerSheet(
+      context,
+      initialLocation: _selectedLocation,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _selectedLocation = picked;
+        _landmarkController.text = picked.addressLabel;
+        _hasCustomMapSelection = true;
+      });
+    }
+  }
+
+  Future<void> _useCurrentLocation() async {
+    final current = await LocationService.fetchCurrentLocation(
+      privacyMode: _selectedLocation.privacyMode,
+    );
+    if (!mounted) return;
+    setState(() {
+      _selectedLocation = current;
+      _landmarkController.text = current.addressLabel;
+      _hasCustomMapSelection = true;
+    });
+  }
+
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -415,6 +517,13 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     final storage = _storageController.text.trim();
     final contact = _contactDetailController.text.trim();
 
+    final effectiveLocation = _selectedLocation.copyWith(
+      neighbourhood: _hasCustomMapSelection
+          ? _selectedLocation.neighbourhood
+          : widget.neighbourhood,
+      addressLabel: _landmarkController.text.trim(),
+    );
+
     final newItem = ItemReport(
       id: 'item-${DateTime.now().millisecondsSinceEpoch}',
       title: _titleController.text.trim(),
@@ -422,8 +531,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       type: _reportType,
       status: ReportStatus.open,
       category: _category,
-      neighbourhood: widget.neighbourhood,
-      landmark: _landmarkController.text.trim(),
+      neighbourhood: effectiveLocation.neighbourhood,
+      landmark: effectiveLocation.addressLabel,
       distanceLabel: 'Just nearby',
       timeAgo: 'Just now',
       reporterName: widget.reporterName,
@@ -435,6 +544,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       contactDetail: _needsContactDetail && contact.isNotEmpty ? contact : null,
       storageDetails: !isLost && storage.isNotEmpty ? storage : null,
       additionalNotes: isLost && notes.isNotEmpty ? notes : null,
+      location: effectiveLocation,
     );
 
     widget.onReportSubmitted(newItem);
@@ -449,6 +559,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       _contactPreference = ContactPreference.inAppChat;
       _selectedDate = DateTime.now();
       _selectedTime = TimeOfDay.now();
+      _selectedLocation = LocationService.currentUserLocation;
+      _hasCustomMapSelection = false;
     });
   }
 }

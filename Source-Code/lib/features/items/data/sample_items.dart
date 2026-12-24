@@ -1,3 +1,4 @@
+import '../../location/domain/neighbourhood_location.dart';
 import '../domain/item_model.dart';
 
 /// Starter neighbourhood reports used to preview the Findora project setup.
@@ -20,6 +21,13 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     eventTimeLabel: '2:40 PM',
     contactPreference: ContactPreference.inAppChat,
     storageDetails: 'Kept at Maple Park north security booth.',
+    location: NeighbourhoodLocation(
+      latitude: 11.0184,
+      longitude: 76.9562,
+      neighbourhood: 'Maple Grove',
+      addressLabel: 'Maple Park North Gate',
+      privacyMode: LocationPrivacyMode.exactLandmark,
+    ),
   ),
   ItemReport(
     id: 'item-102',
@@ -40,6 +48,13 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     contactPreference: ContactPreference.phoneCall,
     contactDetail: '+91 98765 43210',
     additionalNotes: 'Microchipped; please call anytime if spotted.',
+    location: NeighbourhoodLocation(
+      latitude: 11.0206,
+      longitude: 76.9534,
+      neighbourhood: 'Cedar Lane',
+      addressLabel: 'Corner Bakery',
+      privacyMode: LocationPrivacyMode.approximateZone,
+    ),
   ),
   ItemReport(
     id: 'item-103',

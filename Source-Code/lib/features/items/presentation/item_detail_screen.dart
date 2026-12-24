@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/status_badge.dart';
+import '../../location/presentation/widgets/interactive_location_map.dart';
 import '../domain/item_model.dart';
 
 /// Detail view for an individual lost or found neighbourhood item.
@@ -147,7 +148,7 @@ class ItemDetailScreen extends StatelessWidget {
                           label: item.type == ReportType.lost
                               ? 'Last seen'
                               : 'Found at',
-                          value: '${item.neighbourhood} · ${item.landmark}',
+                          value: item.publicLocationLabel,
                         ),
                         if (whenText.isNotEmpty) ...[
                           const Divider(height: AppSpacing.lg),
@@ -191,6 +192,25 @@ class ItemDetailScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (item.location != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text('Location area', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  InteractiveLocationMap(
+                    location: item.location!,
+                    height: 156,
+                    interactive: false,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    item.location!.isApproximate
+                        ? 'Privacy-friendly ~250 m zone shown (${item.location!.formattedCoordinates}).'
+                        : 'Landmark coordinates: ${item.location!.formattedCoordinates}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.textMuted,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 Text('Description', style: theme.textTheme.titleMedium),
                 const SizedBox(height: AppSpacing.xs),
