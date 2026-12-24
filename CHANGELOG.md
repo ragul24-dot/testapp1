@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [9de4ad5] - 2026-12-24 15:54:00 IST
+
+- **Progression**: `c9744fd` --> `bd9814f` --> `9de4ad5`
+- **Old Commit Hash**: `c9744fd` (changelog commit: `bd9814f`)
+- **New Commit Hash**: `9de4ad5`
+- **Timestamp (IST)**: `2026-12-24 15:54:00 IST`
+- **Commit Message**: `feat(messaging,notifications): add secure in-app chat with PII redaction and multi-type notifications center`
+
+### Progression Summary
+Added MessagingController, ChatPrivacyGuard, MessagesInboxScreen, and ChatThreadScreen for secure item-scoped chat with automatic phone/email redaction.
+Masked private contact details on ItemDetailScreen and wired Contact actions directly into ChatThreadScreen.
+Built NotificationsController and upgraded ActivityScreen to handle new messages, possible matches, report updates, saved searches, and community announcements.
+Added unread navigation badges and verified 0 analyzer issues and 29/29 passing tests in `test/widget_test.dart`.
+
+### Keylogger Report
+The newest file in setup/keylogger/Windows/logs/ remains 2026-12-24__14-12-29.log (0 B, empty) while prompts continue directly in the IDE chat.
+Earlier session logs were recorded against prior checkpoints.
+All committed files match the Messaging and Notifications features with no secrets or build artifacts included.
+
+---
+
 ## [c9744fd] - 2026-12-24 15:44:00 IST
 
 - **Progression**: `154b590` --> `bf1af65` --> `c9744fd`
