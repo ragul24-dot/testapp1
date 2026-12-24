@@ -29,10 +29,18 @@ class ReportItemScreen extends StatefulWidget {
 }
 
 class _ReportItemScreenState extends State<ReportItemScreen> {
+  static const List<String> _storagePresets = [
+    'With me (safe custody)',
+    'Front desk / Reception',
+    'Security booth',
+    'Local lost & found desk',
+  ];
+
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _landmarkController = TextEditingController();
+  final _storageController = TextEditingController();
   final _contactDetailController = TextEditingController();
   final _notesController = TextEditingController();
 
@@ -62,6 +70,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     _titleController.dispose();
     _descriptionController.dispose();
     _landmarkController.dispose();
+    _storageController.dispose();
     _contactDetailController.dispose();
     _notesController.dispose();
     super.dispose();
@@ -96,7 +105,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               Text(
                 isLost
                     ? 'Share clear details so neighbours nearby can help spot your item.'
-                    : 'Share where and when you found it so the owner can claim it safely.',
+                    : 'Share where you found it and how it is safely stored so the owner can claim it.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.textMuted,
                 ),
@@ -129,7 +138,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               FindoraTextField(
                 label: 'Item title',
                 controller: _titleController,
-                hintText: 'e.g. Blue canvas backpack',
+                hintText: isLost
+                    ? 'e.g. Blue canvas backpack'
+                    : 'e.g. House keys with brass tag',
                 prefixIcon: Icons.label_outline,
                 textInputAction: TextInputAction.next,
                 validator: (value) {
@@ -143,8 +154,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               FindoraTextField(
                 label: 'Description',
                 controller: _descriptionController,
-                hintText:
-                    'Color, brand, size, or distinguishing marks',
+                hintText: isLost
+                    ? 'Color, brand, size, or distinguishing marks'
+                    : 'Visible traits (keep private details hidden for verification)',
                 maxLines: 3,
                 validator: (value) {
                   if (value == null || value.trim().length < 8) {
@@ -183,7 +195,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               FindoraTextField(
                 label: isLost ? 'Last seen location' : 'Found location',
                 controller: _landmarkController,
-                hintText: 'e.g. Maple Park bench near east gate',
+                hintText: isLost
+                    ? 'e.g. Maple Park bench near east gate'
+                    : 'e.g. Corner Café patio table #2',
                 prefixIcon: Icons.location_on_outlined,
                 textInputAction: TextInputAction.next,
                 validator: (value) {
@@ -196,29 +210,77 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                 },
               ),
               const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: _PickerField(
-                      label: isLost ? 'Last seen date' : 'Found date',
-                      value: _formatDate(_selectedDate),
-                      icon: Icons.calendar_today_outlined,
-                      onTap: _pickDate,
+              if (isLost)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _PickerField(
+                        label: 'Last seen date',
+                        value: _formatDate(_selectedDate),
+                        icon: Icons.calendar_today_outlined,
+                        onTap: _pickDate,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: _PickerField(
-                      label: isLost ? 'Last seen time' : 'Found time',
-                      value: _selectedTime.format(context),
-                      icon: Icons.access_time_outlined,
-                      onTap: _pickTime,
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: _PickerField(
+                        label: 'Last seen time',
+                        value: _selectedTime.format(context),
+                        icon: Icons.access_time_outlined,
+                        onTap: _pickTime,
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                )
+              else ...[
+                _PickerField(
+                  label: 'Found date',
+                  value: _formatDate(_selectedDate),
+                  icon: Icons.calendar_today_outlined,
+                  onTap: _pickDate,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text('Quick storage options', style: theme.textTheme.labelMedium),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: _storagePresets.map((preset) {
+                    final selected = _storageController.text.trim() == preset;
+                    return ChoiceChip(
+                      label: Text(preset),
+                      selected: selected,
+                      onSelected: (_) {
+                        setState(() {
+                          _storageController.text = preset;
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                FindoraTextField(
+                  label: 'Storage details',
+                  controller: _storageController,
+                  hintText:
+                      'e.g. Held safely by me, or left at Maple Park security booth',
+                  prefixIcon: Icons.inventory_2_outlined,
+                  maxLines: 2,
+                  validator: (value) {
+                    if (!_reportType.isLost) {
+                      if (value == null || value.trim().length < 5) {
+                        return 'Describe where the found item is safely stored.';
+                      }
+                    }
+                    return null;
+                  },
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
-              Text('Contact preference', style: theme.textTheme.labelLarge),
+              Text(
+                isLost ? 'Contact preference' : 'Preferred contact method',
+                style: theme.textTheme.labelLarge,
+              ),
               const SizedBox(height: AppSpacing.xs),
               Wrap(
                 spacing: AppSpacing.xs,
@@ -263,14 +325,16 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
                   },
                 ),
               ],
-              const SizedBox(height: AppSpacing.md),
-              FindoraTextField(
-                label: 'Additional notes (optional)',
-                controller: _notesController,
-                hintText:
-                    'Safe drop-off instructions, collar info, or reward note',
-                maxLines: 2,
-              ),
+              if (isLost) ...[
+                const SizedBox(height: AppSpacing.md),
+                FindoraTextField(
+                  label: 'Additional notes (optional)',
+                  controller: _notesController,
+                  hintText:
+                      'Safe drop-off instructions, collar info, or reward note',
+                  maxLines: 2,
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               FindoraButton(
                 label: isLost ? 'Submit Lost Report' : 'Submit Found Report',
@@ -343,7 +407,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    final isLost = _reportType == ReportType.lost;
     final notes = _notesController.text.trim();
+    final storage = _storageController.text.trim();
     final contact = _contactDetailController.text.trim();
 
     final newItem = ItemReport(
@@ -360,16 +426,18 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       reporterName: widget.reporterName,
       photoLabel: _photoLabel,
       eventDateLabel: _formatDate(_selectedDate),
-      eventTimeLabel: _selectedTime.format(context),
+      eventTimeLabel: isLost ? _selectedTime.format(context) : null,
       contactPreference: _contactPreference,
       contactDetail: _needsContactDetail && contact.isNotEmpty ? contact : null,
-      additionalNotes: notes.isNotEmpty ? notes : null,
+      storageDetails: !isLost && storage.isNotEmpty ? storage : null,
+      additionalNotes: isLost && notes.isNotEmpty ? notes : null,
     );
 
     widget.onReportSubmitted(newItem);
     _titleController.clear();
     _descriptionController.clear();
     _landmarkController.clear();
+    _storageController.clear();
     _contactDetailController.clear();
     _notesController.clear();
     setState(() {
@@ -379,6 +447,10 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       _selectedTime = TimeOfDay.now();
     });
   }
+}
+
+extension on ReportType {
+  bool get isLost => this == ReportType.lost;
 }
 
 class _PickerField extends StatelessWidget {

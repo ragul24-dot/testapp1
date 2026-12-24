@@ -55,6 +55,7 @@ class ItemReport {
     this.eventTimeLabel,
     this.contactPreference = ContactPreference.inAppChat,
     this.contactDetail,
+    this.storageDetails,
     this.additionalNotes,
   });
 
@@ -74,5 +75,6 @@ class ItemReport {
   final String? eventTimeLabel;
   final ContactPreference contactPreference;
   final String? contactDetail;
+  final String? storageDetails;
   final String? additionalNotes;
 }

@@ -594,6 +594,96 @@ void main() {
     );
   });
 
+  testWidgets(
+      'Report Found Item form supports photo upload, found date, storage details, and preferred contact method',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Report Found'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Report a found item'), findsOneWidget);
+    expect(find.text('Found location'), findsOneWidget);
+    expect(find.text('Found date'), findsOneWidget);
+    expect(find.text('Storage details'), findsOneWidget);
+    expect(find.text('Preferred contact method'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Brown leather cardholder',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Found near the corner café outdoor seating.',
+    );
+
+    await tester.ensureVisible(find.text('Wallets'));
+    await tester.tap(find.text('Wallets'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Add item photo (optional)'));
+    await tester.tap(find.text('Add item photo (optional)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose from gallery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photo attached'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).at(2),
+      'Corner Café patio table #2',
+    );
+
+    // Missing storage details fails validation
+    await tester.ensureVisible(find.text('Submit Found Report'));
+    await tester.tap(find.text('Submit Found Report'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Describe where the found item is safely stored.'),
+      findsOneWidget,
+    );
+
+    // Select a storage preset chip
+    await tester.ensureVisible(find.text('Security booth'));
+    await tester.tap(find.text('Security booth'));
+    await tester.pumpAndSettle();
+
+    // Select Email as preferred contact method and provide email
+    await tester.ensureVisible(find.text('Email'));
+    await tester.tap(find.text('Email'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(4),
+      'finder@findora.app',
+    );
+
+    await tester.ensureVisible(find.text('Submit Found Report'));
+    await tester.tap(find.text('Submit Found Report'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Brown leather cardholder'), findsWidgets);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Brown leather cardholder').first);
+    await tester.tap(find.text('Brown leather cardholder').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('wallets_gallery_photo.jpg'), findsOneWidget);
+    expect(find.text('Security booth'), findsOneWidget);
+    expect(find.text('Email (finder@findora.app)'), findsOneWidget);
+  });
+
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;

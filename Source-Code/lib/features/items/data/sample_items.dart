@@ -19,7 +19,7 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     eventDateLabel: 'Dec 24, 2026',
     eventTimeLabel: '2:40 PM',
     contactPreference: ContactPreference.inAppChat,
-    additionalNotes: 'Kept safely with the park security booth.',
+    storageDetails: 'Kept at Maple Park north security booth.',
   ),
   ItemReport(
     id: 'item-102',
@@ -74,5 +74,6 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     eventDateLabel: 'Dec 23, 2026',
     eventTimeLabel: '5:20 PM',
     contactPreference: ContactPreference.inAppChat,
+    storageDetails: 'Held at Neighbourhood Library front desk.',
   ),
 ];

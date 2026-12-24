@@ -100,14 +100,26 @@ class ItemDetailScreen extends StatelessWidget {
                           const Divider(height: AppSpacing.lg),
                           _MetaRow(
                             icon: Icons.event_outlined,
-                            label: 'Date & time',
+                            label: item.type == ReportType.lost
+                                ? 'Date & time'
+                                : 'Found date',
                             value: whenText,
+                          ),
+                        ],
+                        if (item.storageDetails != null) ...[
+                          const Divider(height: AppSpacing.lg),
+                          _MetaRow(
+                            icon: Icons.inventory_2_outlined,
+                            label: 'Storage',
+                            value: item.storageDetails!,
                           ),
                         ],
                         const Divider(height: AppSpacing.lg),
                         _MetaRow(
                           icon: item.contactPreference.icon,
-                          label: 'Contact',
+                          label: item.type == ReportType.lost
+                              ? 'Contact'
+                              : 'Preferred contact',
                           value: contactText,
                         ),
                         const Divider(height: AppSpacing.lg),
