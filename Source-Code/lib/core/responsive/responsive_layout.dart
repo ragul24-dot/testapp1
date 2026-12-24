@@ -64,11 +64,13 @@ class AdaptiveDestination {
     required this.label,
     required this.icon,
     required this.selectedIcon,
+    this.badgeCount = 0,
   });
 
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+  final int badgeCount;
 }
 
 /// Mobile-first adaptive navigation shell:
@@ -107,8 +109,18 @@ class ResponsiveScaffold extends StatelessWidget {
           destinations: destinations
               .map(
                 (item) => NavigationDestination(
-                  icon: Icon(item.icon),
-                  selectedIcon: Icon(item.selectedIcon),
+                  icon: item.badgeCount > 0
+                      ? Badge.count(
+                          count: item.badgeCount,
+                          child: Icon(item.icon),
+                        )
+                      : Icon(item.icon),
+                  selectedIcon: item.badgeCount > 0
+                      ? Badge.count(
+                          count: item.badgeCount,
+                          child: Icon(item.selectedIcon),
+                        )
+                      : Icon(item.selectedIcon),
                   label: item.label,
                 ),
               )
@@ -133,8 +145,18 @@ class ResponsiveScaffold extends StatelessWidget {
               destinations: destinations
                   .map(
                     (item) => NavigationRailDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.selectedIcon),
+                      icon: item.badgeCount > 0
+                          ? Badge.count(
+                              count: item.badgeCount,
+                              child: Icon(item.icon),
+                            )
+                          : Icon(item.icon),
+                      selectedIcon: item.badgeCount > 0
+                          ? Badge.count(
+                              count: item.badgeCount,
+                              child: Icon(item.selectedIcon),
+                            )
+                          : Icon(item.selectedIcon),
                       label: Text(item.label),
                     ),
                   )

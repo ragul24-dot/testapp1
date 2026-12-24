@@ -9,6 +9,7 @@ abstract final class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String report = '/report';
   static const String itemDetail = '/item-detail';
+  static const String chatThread = '/chat-thread';
 }
 
 /// Typed navigation payload for [AppRoutes.itemDetail].
@@ -16,4 +17,11 @@ class ItemDetailArgs {
   const ItemDetailArgs({required this.item});
 
   final ItemReport item;
+}
+
+/// Typed navigation payload for [AppRoutes.chatThread].
+class ChatThreadArgs {
+  const ChatThreadArgs({required this.conversationId});
+
+  final String conversationId;
 }

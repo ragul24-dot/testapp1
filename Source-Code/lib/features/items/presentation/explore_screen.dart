@@ -23,6 +23,7 @@ class ExploreScreen extends StatefulWidget {
     required this.onReportLostTap,
     required this.onReportFoundTap,
     required this.onViewUpdatesTap,
+    this.onSaveSearchTap,
     this.neighbourhood = 'Maple Grove',
   });
 
@@ -30,6 +31,7 @@ class ExploreScreen extends StatefulWidget {
   final VoidCallback onReportLostTap;
   final VoidCallback onReportFoundTap;
   final VoidCallback onViewUpdatesTap;
+  final ValueChanged<FeedFilter>? onSaveSearchTap;
   final String neighbourhood;
 
   @override
@@ -255,11 +257,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       },
                     ),
                   ),
-                  if (advancedCount > 0) ...[
+                  if (advancedCount > 0 ||
+                      (_filter.hasAnyFilter &&
+                          widget.onSaveSearchTap != null)) ...[
                     const SizedBox(height: AppSpacing.sm),
-                    _ActiveFilterStrip(
-                      filter: _filter,
-                      onChanged: (next) => setState(() => _filter = next),
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (advancedCount > 0)
+                          _ActiveFilterStrip(
+                            filter: _filter,
+                            onChanged: (next) => setState(() => _filter = next),
+                          ),
+                        if (_filter.hasAnyFilter &&
+                            widget.onSaveSearchTap != null)
+                          ActionChip(
+                            avatar: const Icon(
+                              Icons.bookmark_add_outlined,
+                              size: 16,
+                            ),
+                            label: const Text('Save search'),
+                            onPressed: () => widget.onSaveSearchTap!(_filter),
+                          ),
+                      ],
                     ),
                   ],
                   if (!_filter.hasAnyFilter) ...[

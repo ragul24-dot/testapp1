@@ -5,8 +5,12 @@ import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/password_reset_screen.dart';
 import '../../features/auth/presentation/sign_up_screen.dart';
+import '../../features/items/domain/feed_filter.dart';
 import '../../features/items/domain/item_model.dart';
 import '../../features/items/presentation/item_detail_screen.dart';
+import '../../features/messaging/application/messaging_controller.dart';
+import '../../features/messaging/presentation/chat_thread_screen.dart';
+import '../../features/notifications/application/notifications_controller.dart';
 import '../../features/onboarding/application/onboarding_controller.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/report/presentation/report_item_screen.dart';
@@ -19,12 +23,17 @@ abstract final class AppRouter {
     RouteSettings settings, {
     required OnboardingController onboardingController,
     required AuthController authController,
+    required MessagingController messagingController,
+    required NotificationsController notificationsController,
     required ThemeMode themeMode,
     required ValueChanged<ThemeMode> onThemeModeChanged,
     required List<ItemReport> items,
     required ValueChanged<ItemReport> onReportSubmitted,
     required ValueChanged<ItemReport> onItemUpdated,
+    required ValueChanged<FeedFilter> onSaveSearch,
   }) {
+    final currentUserName = authController.currentUser?.displayName ?? 'You';
+
     switch (settings.name) {
       case AppRoutes.home:
         return MaterialPageRoute<void>(
@@ -45,10 +54,13 @@ abstract final class AppRouter {
               }
               return MainShellScreen(
                 authController: authController,
+                messagingController: messagingController,
+                notificationsController: notificationsController,
                 themeMode: themeMode,
                 onThemeModeChanged: onThemeModeChanged,
                 items: items,
                 onReportSubmitted: onReportSubmitted,
+                onSaveSearch: onSaveSearch,
               );
             },
           ),
@@ -92,9 +104,7 @@ abstract final class AppRouter {
             appBar: AppBar(title: const Text('Report an Item')),
             body: SafeArea(
               child: ReportItemScreen(
-                onReportSubmitted: (item) {
-                  onReportSubmitted(item);
-                },
+                onReportSubmitted: onReportSubmitted,
               ),
             ),
           ),
@@ -105,9 +115,38 @@ abstract final class AppRouter {
         if (args is ItemDetailArgs) {
           return MaterialPageRoute<void>(
             settings: settings,
-            builder: (_) => ItemDetailScreen(
+            builder: (context) => ItemDetailScreen(
               item: args.item,
               onItemUpdated: onItemUpdated,
+              onStartSecureChat: (item, initialMessage) {
+                final conversation =
+                    messagingController.openOrCreateConversation(
+                  item: item,
+                  currentUserName: currentUserName,
+                  initialMessage: initialMessage,
+                );
+                notificationsController.notifyNewMessage(
+                  senderName: item.reporterName,
+                  itemTitle: item.title,
+                  conversationId: conversation.id,
+                  itemId: item.id,
+                );
+                return conversation.id;
+              },
+            ),
+          );
+        }
+        return _notFoundRoute(settings);
+
+      case AppRoutes.chatThread:
+        final args = settings.arguments;
+        if (args is ChatThreadArgs) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => ChatThreadScreen(
+              conversationId: args.conversationId,
+              messagingController: messagingController,
+              currentUserName: currentUserName,
             ),
           );
         }

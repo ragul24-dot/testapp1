@@ -54,9 +54,6 @@ class _ContactReporterSheetState extends State<_ContactReporterSheet> {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
     final item = widget.item;
-    final contactSummary = item.contactDetail != null
-        ? '${item.contactPreference.label} · ${item.contactDetail}'
-        : item.contactPreference.label;
 
     return SafeArea(
       child: Padding(
@@ -80,7 +77,7 @@ class _ContactReporterSheetState extends State<_ContactReporterSheet> {
                   ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    'Preferred method: $contactSummary',
+                    'Connected via Findora secure chat · Private contact details stay hidden.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.textMuted,
                     ),

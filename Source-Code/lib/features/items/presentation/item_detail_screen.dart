@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
@@ -13,16 +14,19 @@ import 'widgets/contact_reporter_sheet.dart';
 import 'widgets/report_timeline_card.dart';
 
 /// Detailed report view showing photos, description, location, timeline,
-/// owner/reporter info, report status, contact sheet, and resolve action.
+/// owner/reporter info, report status, secure chat contact, and resolve action.
 class ItemDetailScreen extends StatefulWidget {
   const ItemDetailScreen({
     super.key,
     required this.item,
     this.onItemUpdated,
+    this.onStartSecureChat,
   });
 
   final ItemReport item;
   final ValueChanged<ItemReport>? onItemUpdated;
+  final String Function(ItemReport item, String initialMessage)?
+      onStartSecureChat;
 
   @override
   State<ItemDetailScreen> createState() => _ItemDetailScreenState();
@@ -48,9 +52,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       if (_item.eventTimeLabel != null) _item.eventTimeLabel!,
     ].join(' · ');
 
-    final contactText = _item.contactDetail != null
-        ? '${_item.contactPreference.label} (${_item.contactDetail})'
-        : _item.contactPreference.label;
+    final contactText = '${_item.contactPreference.label} (private details protected)';
 
     final initial = _item.reporterName.trim().isNotEmpty
         ? _item.reporterName.trim()[0].toUpperCase()
@@ -476,15 +478,24 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   Future<void> _openContactSheet() async {
     final sent = await showContactReporterSheet(context, item: _item);
-    if (sent != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Message sent to ${_item.reporterName} via ${_item.contactPreference.label}.',
-          ),
-        ),
+    if (sent == null || !mounted) return;
+
+    if (widget.onStartSecureChat != null) {
+      final conversationId = widget.onStartSecureChat!(_item, sent);
+      Navigator.of(context).pushNamed(
+        AppRoutes.chatThread,
+        arguments: ChatThreadArgs(conversationId: conversationId),
       );
+      return;
     }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Message sent to ${_item.reporterName} via secure chat.',
+        ),
+      ),
+    );
   }
 
   Future<void> _confirmMarkResolved() async {

@@ -2,11 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/routing/app_routes.dart';
 import '../../../core/widgets/brand_logo.dart';
 import '../../activity/presentation/activity_screen.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../items/domain/feed_filter.dart';
 import '../../items/domain/item_model.dart';
 import '../../items/presentation/explore_screen.dart';
+import '../../messaging/application/messaging_controller.dart';
+import '../../messaging/presentation/messages_inbox_screen.dart';
+import '../../notifications/application/notifications_controller.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../report/presentation/report_item_screen.dart';
 
@@ -15,17 +20,23 @@ class MainShellScreen extends StatefulWidget {
   const MainShellScreen({
     super.key,
     required this.authController,
+    required this.messagingController,
+    required this.notificationsController,
     required this.themeMode,
     required this.onThemeModeChanged,
     required this.items,
     required this.onReportSubmitted,
+    required this.onSaveSearch,
   });
 
   final AuthController authController;
+  final MessagingController messagingController;
+  final NotificationsController notificationsController;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final List<ItemReport> items;
   final ValueChanged<ItemReport> onReportSubmitted;
+  final ValueChanged<FeedFilter> onSaveSearch;
 
   @override
   State<MainShellScreen> createState() => _MainShellScreenState();
@@ -34,29 +45,6 @@ class MainShellScreen extends StatefulWidget {
 class _MainShellScreenState extends State<MainShellScreen> {
   int _selectedIndex = 0;
   ReportType _reportInitialType = ReportType.lost;
-
-  static const List<AdaptiveDestination> _destinations = [
-    AdaptiveDestination(
-      label: 'Nearby',
-      icon: Icons.explore_outlined,
-      selectedIcon: Icons.explore,
-    ),
-    AdaptiveDestination(
-      label: 'Report',
-      icon: Icons.add_circle_outline,
-      selectedIcon: Icons.add_circle,
-    ),
-    AdaptiveDestination(
-      label: 'Updates',
-      icon: Icons.notifications_outlined,
-      selectedIcon: Icons.notifications,
-    ),
-    AdaptiveDestination(
-      label: 'Profile',
-      icon: Icons.person_outline,
-      selectedIcon: Icons.person,
-    ),
-  ];
 
   void _selectTab(int index) {
     setState(() => _selectedIndex = index);
@@ -76,64 +64,129 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final neighbourhood = user?.neighbourhood ?? 'Maple Grove';
     final reporterName = user?.displayName ?? 'Neighbour';
 
-    return ResponsiveScaffold(
-      destinations: _destinations,
-      selectedIndex: _selectedIndex,
-      onDestinationSelected: _selectTab,
-      appBar: AppBar(
-        title: const FindoraWordmark(showTagline: true),
-        actions: [
-          if (!isCompact && _selectedIndex != 1)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: FilledButton.icon(
-                onPressed: () => _openReportTab(ReportType.lost),
-                icon: const Icon(Icons.add),
-                label: const Text('Report item'),
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        widget.messagingController,
+        widget.notificationsController,
+      ]),
+      builder: (context, _) {
+        final destinations = [
+          const AdaptiveDestination(
+            label: 'Nearby',
+            icon: Icons.explore_outlined,
+            selectedIcon: Icons.explore,
+          ),
+          const AdaptiveDestination(
+            label: 'Report',
+            icon: Icons.add_circle_outline,
+            selectedIcon: Icons.add_circle,
+          ),
+          AdaptiveDestination(
+            label: 'Messages',
+            icon: Icons.chat_bubble_outline,
+            selectedIcon: Icons.chat_bubble,
+            badgeCount: widget.messagingController.totalUnreadCount,
+          ),
+          AdaptiveDestination(
+            label: 'Updates',
+            icon: Icons.notifications_outlined,
+            selectedIcon: Icons.notifications,
+            badgeCount: widget.notificationsController.unreadCount,
+          ),
+          const AdaptiveDestination(
+            label: 'Profile',
+            icon: Icons.person_outline,
+            selectedIcon: Icons.person,
+          ),
+        ];
+
+        return ResponsiveScaffold(
+          destinations: destinations,
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: _selectTab,
+          appBar: AppBar(
+            title: const FindoraWordmark(showTagline: true),
+            actions: [
+              if (!isCompact && _selectedIndex != 1)
+                Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: FilledButton.icon(
+                    onPressed: () => _openReportTab(ReportType.lost),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Report item'),
+                  ),
+                ),
+            ],
+          ),
+          floatingActionButton: isCompact && _selectedIndex == 0
+              ? FloatingActionButton.extended(
+                  onPressed: () => _openReportTab(ReportType.lost),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Report'),
+                )
+              : null,
+          body: IndexedStack(
+            index: _selectedIndex,
+            children: [
+              ExploreScreen(
+                items: widget.items,
+                neighbourhood: neighbourhood,
+                onReportLostTap: () => _openReportTab(ReportType.lost),
+                onReportFoundTap: () => _openReportTab(ReportType.found),
+                onViewUpdatesTap: () => _selectTab(3),
+                onSaveSearchTap: (filter) {
+                  widget.onSaveSearch(filter);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Search saved! You will get alerts for new matches.',
+                      ),
+                    ),
+                  );
+                },
               ),
-            ),
-        ],
-      ),
-      floatingActionButton: isCompact && _selectedIndex == 0
-          ? FloatingActionButton.extended(
-              onPressed: () => _openReportTab(ReportType.lost),
-              icon: const Icon(Icons.add),
-              label: const Text('Report'),
-            )
-          : null,
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          ExploreScreen(
-            items: widget.items,
-            neighbourhood: neighbourhood,
-            onReportLostTap: () => _openReportTab(ReportType.lost),
-            onReportFoundTap: () => _openReportTab(ReportType.found),
-            onViewUpdatesTap: () => _selectTab(2),
+              ReportItemScreen(
+                initialReportType: _reportInitialType,
+                neighbourhood: neighbourhood,
+                reporterName: reporterName,
+                onReportSubmitted: (item) {
+                  widget.onReportSubmitted(item);
+                  _selectTab(0);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Posted "${item.title}" to Nearby.')),
+                  );
+                },
+              ),
+              MessagesInboxScreen(
+                messagingController: widget.messagingController,
+                currentUserName: reporterName,
+                onBrowseNearby: () => _selectTab(0),
+              ),
+              ActivityScreen(
+                notificationsController: widget.notificationsController,
+                items: widget.items,
+                onBrowseNearby: () => _selectTab(0),
+                onOpenMessages: (conversationId) {
+                  if (conversationId != null) {
+                    widget.messagingController.markAsRead(conversationId);
+                    Navigator.of(context).pushNamed(
+                      AppRoutes.chatThread,
+                      arguments: ChatThreadArgs(conversationId: conversationId),
+                    );
+                  } else {
+                    _selectTab(2);
+                  }
+                },
+              ),
+              ProfileScreen(
+                authController: widget.authController,
+                themeMode: widget.themeMode,
+                onThemeModeChanged: widget.onThemeModeChanged,
+              ),
+            ],
           ),
-          ReportItemScreen(
-            initialReportType: _reportInitialType,
-            neighbourhood: neighbourhood,
-            reporterName: reporterName,
-            onReportSubmitted: (item) {
-              widget.onReportSubmitted(item);
-              _selectTab(0);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Posted "${item.title}" to Nearby.')),
-              );
-            },
-          ),
-          ActivityScreen(
-            items: widget.items,
-            onBrowseNearby: () => _selectTab(0),
-          ),
-          ProfileScreen(
-            authController: widget.authController,
-            themeMode: widget.themeMode,
-            onThemeModeChanged: widget.onThemeModeChanged,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

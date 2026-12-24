@@ -14,6 +14,8 @@ import 'package:findora/features/items/domain/feed_filter.dart';
 import 'package:findora/features/items/domain/item_model.dart';
 import 'package:findora/features/location/application/location_service.dart';
 import 'package:findora/features/location/domain/neighbourhood_location.dart';
+import 'package:findora/features/messaging/application/chat_privacy_guard.dart';
+import 'package:findora/features/notifications/domain/app_notification.dart';
 import 'package:findora/features/onboarding/application/onboarding_controller.dart';
 import 'package:findora/features/report/application/photo_processor.dart';
 
@@ -188,6 +190,20 @@ void main() {
       category: ItemCategory.electronics,
     ).apply(sampleNeighbourhoodItems, referenceNow: now);
     expect(byStatusAndType.map((i) => i.id), ['item-104']);
+  });
+
+  test('ChatPrivacyGuard redacts private phone numbers and emails', () {
+    final res = ChatPrivacyGuard.sanitize(
+      'Call me on +91 98765 43210 or email alex@example.com please.',
+    );
+    expect(res.wasRedacted, isTrue);
+    expect(res.sanitizedText, isNot(contains('98765')));
+    expect(res.sanitizedText, isNot(contains('alex@example.com')));
+    expect(res.sanitizedText, contains('[private number hidden]'));
+    expect(res.sanitizedText, contains('[private email hidden]'));
+
+    final clean = ChatPrivacyGuard.sanitize('Meet at Maple Park north gate');
+    expect(clean.wasRedacted, isFalse);
   });
 
   test('Cards use friendly rounded corners', () {
@@ -703,7 +719,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('electronics_camera_photo.jpg'), findsOneWidget);
-    expect(find.text('Phone call (+91 98765 11223)'), findsOneWidget);
+    expect(find.text('Phone call (private details protected)'), findsOneWidget);
+    expect(find.text('+91 98765 11223'), findsNothing);
     expect(
       find.text('Small brass initials ML on bottom corner.'),
       findsOneWidget,
@@ -799,7 +816,8 @@ void main() {
 
     expect(find.text('wallets_front_view.jpg'), findsOneWidget);
     expect(find.text('Security booth'), findsOneWidget);
-    expect(find.text('Email (finder@findora.app)'), findsOneWidget);
+    expect(find.text('Email (private details protected)'), findsOneWidget);
+    expect(find.text('finder@findora.app'), findsNothing);
   });
 
   testWidgets(
@@ -1067,6 +1085,9 @@ void main() {
     expect(find.text('Location: Maple Grove'), findsOneWidget);
     expect(find.text('Date: Last 7 days'), findsOneWidget);
 
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -250));
+    await tester.pumpAndSettle();
+
     expect(
       find.text('Wireless earbuds in white charging case'),
       findsOneWidget,
@@ -1074,6 +1095,8 @@ void main() {
     expect(find.text('Silver keyring with green lanyard'), findsNothing);
 
     // Clear via Filters sheet
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 250));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Filters (3)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Clear all'));
@@ -1126,12 +1149,13 @@ void main() {
     expect(find.text('Contact Ananya R.'), findsOneWidget);
     await tester.tap(find.text('Send message'));
     await tester.pumpAndSettle();
+    // Transitions into secure ChatThreadScreen
     expect(
-      find.text('Message sent to Ananya R. via In-app message.'),
+      find.textContaining('Secure relay chat: phone numbers and emails'),
       findsOneWidget,
     );
 
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pageBack();
     await tester.pumpAndSettle();
 
     // Mark as resolved flow updates timeline and global feed status
@@ -1155,6 +1179,91 @@ void main() {
       find.descendant(of: updatedCard, matching: find.text('Reunited')),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'Messaging System provides secure in-app chat and masks private contact details',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Messages'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Private contact details stay hidden in every Findora chat.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Ananya R.'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextField),
+      'Reach me at +91 99887 76655 near gate',
+    );
+    await tester.tap(find.byIcon(Icons.send_outlined));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Reach me at [private number hidden] near gate'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Private contact details hidden for safety'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'Notifications cover messages, matches, report updates, saved searches, and announcements',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    // Save a search from ExploreScreen
+    await tester.enterText(find.byType(TextField).first, 'helmet');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Updates'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Active saved searches'), findsOneWidget);
+    expect(find.text('"helmet"'), findsOneWidget);
+
+    // All 5 notification categories are filterable directly
+    for (final type in NotificationType.values) {
+      expect(find.text(type.label), findsWidgets);
+    }
+
+    await tester.tap(find.text('Community').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Maple Grove Community Desk Hours'), findsOneWidget);
+
+    await tester.tap(find.text('Mark all read'));
+    await tester.pumpAndSettle();
+    expect(find.text('You are all caught up'), findsOneWidget);
   });
 
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {

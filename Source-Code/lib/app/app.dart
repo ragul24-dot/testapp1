@@ -5,19 +5,27 @@ import '../core/routing/app_routes.dart';
 import '../core/theme/app_theme.dart';
 import '../features/auth/application/auth_controller.dart';
 import '../features/items/data/sample_items.dart';
+import '../features/items/domain/feed_filter.dart';
 import '../features/items/domain/item_model.dart';
+import '../features/messaging/application/messaging_controller.dart';
+import '../features/notifications/application/notifications_controller.dart';
 import '../features/onboarding/application/onboarding_controller.dart';
 
-/// Root Findora application widget configuring themes, routing, onboarding, and auth state.
+/// Root Findora application widget configuring themes, routing, onboarding,
+/// auth, messaging, and notifications state.
 class FindoraApp extends StatefulWidget {
   const FindoraApp({
     super.key,
     this.authController,
     this.onboardingController,
+    this.messagingController,
+    this.notificationsController,
   });
 
   final AuthController? authController;
   final OnboardingController? onboardingController;
+  final MessagingController? messagingController;
+  final NotificationsController? notificationsController;
 
   @override
   State<FindoraApp> createState() => _FindoraAppState();
@@ -28,6 +36,11 @@ class _FindoraAppState extends State<FindoraApp> {
   late final bool _ownsAuthController;
   late final OnboardingController _onboardingController;
   late final bool _ownsOnboardingController;
+  late final MessagingController _messagingController;
+  late final bool _ownsMessagingController;
+  late final NotificationsController _notificationsController;
+  late final bool _ownsNotificationsController;
+
   ThemeMode _themeMode = ThemeMode.system;
   final List<ItemReport> _items = List<ItemReport>.from(sampleNeighbourhoodItems);
 
@@ -39,16 +52,19 @@ class _FindoraAppState extends State<FindoraApp> {
     _ownsOnboardingController = widget.onboardingController == null;
     _onboardingController =
         widget.onboardingController ?? OnboardingController();
+    _ownsMessagingController = widget.messagingController == null;
+    _messagingController = widget.messagingController ?? MessagingController();
+    _ownsNotificationsController = widget.notificationsController == null;
+    _notificationsController =
+        widget.notificationsController ?? NotificationsController();
   }
 
   @override
   void dispose() {
-    if (_ownsAuthController) {
-      _authController.dispose();
-    }
-    if (_ownsOnboardingController) {
-      _onboardingController.dispose();
-    }
+    if (_ownsAuthController) _authController.dispose();
+    if (_ownsOnboardingController) _onboardingController.dispose();
+    if (_ownsMessagingController) _messagingController.dispose();
+    if (_ownsNotificationsController) _notificationsController.dispose();
     super.dispose();
   }
 
@@ -58,6 +74,7 @@ class _FindoraAppState extends State<FindoraApp> {
 
   void _handleReportSubmitted(ItemReport item) {
     setState(() => _items.insert(0, item));
+    _notificationsController.notifyReportPublished(item, _items);
   }
 
   void _handleItemUpdated(ItemReport updated) {
@@ -67,6 +84,25 @@ class _FindoraAppState extends State<FindoraApp> {
         _items[index] = updated;
       }
     });
+    _messagingController.syncItemStatus(updated);
+    if (updated.status == ReportStatus.reunited) {
+      _notificationsController.notifyReportResolved(updated);
+    }
+  }
+
+  void _handleSaveSearch(FeedFilter filter) {
+    final parts = <String>[
+      if (filter.keyword.trim().isNotEmpty) '"${filter.keyword.trim()}"',
+      if (filter.category != ItemCategory.all) filter.category.label,
+      if (filter.locationQuery.trim().isNotEmpty) filter.locationQuery.trim(),
+    ];
+    final label = parts.isEmpty ? 'All nearby reports' : parts.join(' · ');
+    _notificationsController.addSavedSearch(
+      label: label,
+      keyword: filter.keyword,
+      category: filter.category,
+      neighbourhood: filter.locationQuery,
+    );
   }
 
   @override
@@ -82,11 +118,14 @@ class _FindoraAppState extends State<FindoraApp> {
         settings,
         onboardingController: _onboardingController,
         authController: _authController,
+        messagingController: _messagingController,
+        notificationsController: _notificationsController,
         themeMode: _themeMode,
         onThemeModeChanged: _handleThemeChanged,
         items: _items,
         onReportSubmitted: _handleReportSubmitted,
         onItemUpdated: _handleItemUpdated,
+        onSaveSearch: _handleSaveSearch,
       ),
     );
   }
