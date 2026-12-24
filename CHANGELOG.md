@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [c9744fd] - 2026-12-24 15:44:00 IST
+
+- **Progression**: `154b590` --> `bf1af65` --> `c9744fd`
+- **Old Commit Hash**: `154b590` (changelog commit: `bf1af65`)
+- **New Commit Hash**: `c9744fd`
+- **Timestamp (IST)**: `2026-12-24 15:44:00 IST`
+- **Commit Message**: `feat(details): build Item Details page with timeline, owner info, contact sheet, and resolve action`
+
+### Progression Summary
+Added ReportTimelineEvent, timelineEvents, and copyWith on ItemReport to track and update report resolution state.
+Built ReportTimelineCard and showContactReporterSheet for chronological milestone tracking and safe neighbour contact.
+Upgraded ItemDetailScreen with tap-to-zoom photos, description, location map preview, timeline, owner/reporter info, status badge, Contact action, and Mark as Resolved confirmation.
+Wired onItemUpdated through AppRouter and FindoraApp and verified 0 analyzer issues and 26/26 passing tests in `test/widget_test.dart`.
+
+### Keylogger Report
+The newest file in setup/keylogger/Windows/logs/ remains 2026-12-24__14-12-29.log (0 B, empty) while prompts continue directly in the IDE chat.
+Earlier session logs were recorded against prior checkpoints.
+All committed files match the Item Details Page requirements with no secrets or build artifacts included.
+
+---
+
 ## [154b590] - 2026-12-24 15:36:00 IST
 
 - **Progression**: `be15c9f` --> `c0cb8dd` --> `154b590`
