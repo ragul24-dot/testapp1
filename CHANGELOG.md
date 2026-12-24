@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [25fa1d4] - 2026-12-24 15:11:00 IST
+
+- **Progression**: `2d9c684` --> `05a4005` --> `25fa1d4`
+- **Old Commit Hash**: `2d9c684` (changelog commit: `05a4005`)
+- **New Commit Hash**: `25fa1d4`
+- **Timestamp (IST)**: `2026-12-24 15:11:00 IST`
+- **Commit Message**: `feat(report): add Report Found Item form with found date, storage details, and preferred contact method`
+
+### Progression Summary
+Added storageDetails on ItemReport and sample found items so finders can clearly specify safe item custody.
+Tailored ReportItemScreen's Found mode with Found location, Found date picker, quick storage preset chips, validated Storage details, and Preferred contact method.
+Updated ItemDetailScreen to display Found date, Storage details, and Preferred contact metadata on opened reports.
+Verified 0 analyzer issues with `flutter analyze` and passed all 18 tests in `test/widget_test.dart`.
+
+### Keylogger Report
+The newest file in setup/keylogger/Windows/logs/ remains 2026-12-24__14-12-29.log (0 B, empty) while prompts continue directly in the IDE chat.
+Earlier session logs (2026-12-24__12-52-23.log and 2026-12-24__13-00-09.log) were documented in prior checkpoints.
+All committed files match the Report Found Item feature scope with no secrets or build outputs staged.
+
+---
+
 ## [2d9c684] - 2026-12-24 15:07:00 IST
 
 - **Progression**: `86015da` --> `3ada62f` --> `2d9c684`
