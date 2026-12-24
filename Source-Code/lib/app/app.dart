@@ -60,6 +60,15 @@ class _FindoraAppState extends State<FindoraApp> {
     setState(() => _items.insert(0, item));
   }
 
+  void _handleItemUpdated(ItemReport updated) {
+    setState(() {
+      final index = _items.indexWhere((item) => item.id == updated.id);
+      if (index != -1) {
+        _items[index] = updated;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -77,6 +86,7 @@ class _FindoraAppState extends State<FindoraApp> {
         onThemeModeChanged: _handleThemeChanged,
         items: _items,
         onReportSubmitted: _handleReportSubmitted,
+        onItemUpdated: _handleItemUpdated,
       ),
     );
   }

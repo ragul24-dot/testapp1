@@ -23,6 +23,7 @@ abstract final class AppRouter {
     required ValueChanged<ThemeMode> onThemeModeChanged,
     required List<ItemReport> items,
     required ValueChanged<ItemReport> onReportSubmitted,
+    required ValueChanged<ItemReport> onItemUpdated,
   }) {
     switch (settings.name) {
       case AppRoutes.home:
@@ -104,7 +105,10 @@ abstract final class AppRouter {
         if (args is ItemDetailArgs) {
           return MaterialPageRoute<void>(
             settings: settings,
-            builder: (_) => ItemDetailScreen(item: args.item),
+            builder: (_) => ItemDetailScreen(
+              item: args.item,
+              onItemUpdated: onItemUpdated,
+            ),
           );
         }
         return _notFoundRoute(settings);

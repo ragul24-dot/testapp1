@@ -574,7 +574,15 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Silver keyring with green lanyard'));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NeighbourhoodItemCard).first,
+        matching: find.text('Silver keyring with green lanyard'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Report Details'), findsOneWidget);
@@ -1074,6 +1082,79 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Filters'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Item details page shows timeline, owner info, contact sheet, and mark as resolved',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NeighbourhoodItemCard).first,
+        matching: find.text('Silver keyring with green lanyard'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Report Details'), findsOneWidget);
+    expect(find.text('Report timeline'), findsOneWidget);
+    expect(find.text('Reported found'), findsOneWidget);
+    expect(find.text('Awaiting match or handover'), findsOneWidget);
+    expect(find.text('Reporter information'), findsOneWidget);
+    expect(find.text('Ananya R.'), findsOneWidget);
+    expect(find.text('Verified Maple Grove neighbour'), findsOneWidget);
+
+    // Contact person flow
+    await tester.ensureVisible(find.text('Claim or contact Ananya R.'));
+    await tester.tap(find.text('Claim or contact Ananya R.'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Contact Ananya R.'), findsOneWidget);
+    await tester.tap(find.text('Send message'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Message sent to Ananya R. via In-app message.'),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Mark as resolved flow updates timeline and global feed status
+    await tester.ensureVisible(find.text('Mark as Resolved'));
+    await tester.tap(find.text('Mark as Resolved'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mark item as resolved?'), findsOneWidget);
+    await tester.tap(find.text('Mark Resolved'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Resolved · Reunited'), findsOneWidget);
+    expect(find.text('Marked as resolved · Reunited'), findsOneWidget);
+
+    // Navigate back and confirm card status updated to Reunited
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    final updatedCard = find.byType(NeighbourhoodItemCard).first;
+    expect(
+      find.descendant(of: updatedCard, matching: find.text('Reunited')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {

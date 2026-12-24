@@ -39,6 +39,24 @@ enum ItemCategory {
   final IconData icon;
 }
 
+/// Single step in a report's resolution timeline.
+@immutable
+class ReportTimelineEvent {
+  const ReportTimelineEvent({
+    required this.title,
+    required this.subtitle,
+    required this.timestampLabel,
+    required this.icon,
+    required this.isCompleted,
+  });
+
+  final String title;
+  final String subtitle;
+  final String timestampLabel;
+  final IconData icon;
+  final bool isCompleted;
+}
+
 /// Core neighbourhood lost-and-found item entity.
 @immutable
 class ItemReport {
@@ -105,6 +123,80 @@ class ItemReport {
       LocationService.currentUserLocation.longitude,
       location!.displayLatitude,
       location!.displayLongitude,
+    );
+  }
+
+  List<ReportTimelineEvent> get timelineEvents {
+    final whenSummary = [
+      ?eventDateLabel,
+      ?eventTimeLabel,
+    ].join(' · ');
+
+    return [
+      ReportTimelineEvent(
+        title: type == ReportType.lost
+            ? 'Reported lost'
+            : 'Reported found',
+        subtitle: whenSummary.isNotEmpty
+            ? '$whenSummary · $publicLocationLabel'
+            : publicLocationLabel,
+        timestampLabel: timeAgo,
+        icon: type == ReportType.lost
+            ? Icons.search_outlined
+            : Icons.volunteer_activism_outlined,
+        isCompleted: true,
+      ),
+      ReportTimelineEvent(
+        title: 'Shared with $neighbourhood neighbours',
+        subtitle: 'Visible within the 1 km trusted community circle',
+        timestampLabel: timeAgo,
+        icon: Icons.groups_outlined,
+        isCompleted: true,
+      ),
+      if (status == ReportStatus.reunited)
+        const ReportTimelineEvent(
+          title: 'Marked as resolved · Reunited',
+          subtitle: 'Confirmed safe return with the community',
+          timestampLabel: 'Resolved',
+          icon: Icons.verified_outlined,
+          isCompleted: true,
+        )
+      else
+        const ReportTimelineEvent(
+          title: 'Awaiting match or handover',
+          subtitle: 'Neighbours nearby can contact the reporter',
+          timestampLabel: 'Open',
+          icon: Icons.schedule_outlined,
+          isCompleted: false,
+        ),
+    ];
+  }
+
+  ItemReport copyWith({
+    ReportStatus? status,
+    String? timeAgo,
+  }) {
+    return ItemReport(
+      id: id,
+      title: title,
+      description: description,
+      type: type,
+      status: status ?? this.status,
+      category: category,
+      neighbourhood: neighbourhood,
+      landmark: landmark,
+      distanceLabel: distanceLabel,
+      timeAgo: timeAgo ?? this.timeAgo,
+      reporterName: reporterName,
+      photoLabel: photoLabel,
+      photos: photos,
+      eventDateLabel: eventDateLabel,
+      eventTimeLabel: eventTimeLabel,
+      contactPreference: contactPreference,
+      contactDetail: contactDetail,
+      storageDetails: storageDetails,
+      additionalNotes: additionalNotes,
+      location: location,
     );
   }
 }
