@@ -105,4 +105,28 @@ const List<ItemReport> sampleNeighbourhoodItems = [
       privacyMode: LocationPrivacyMode.exactLandmark,
     ),
   ),
+  ItemReport(
+    id: 'item-105',
+    title: 'Silver house keys with green fabric tag',
+    description:
+        'Three silver house keys with a small brass fob and green lanyard tag dropped near park entrance.',
+    type: ReportType.lost,
+    status: ReportStatus.open,
+    category: ItemCategory.keys,
+    neighbourhood: 'Maple Grove',
+    landmark: 'Maple Park Entrance',
+    distanceLabel: '220 m away',
+    timeAgo: '35m ago',
+    reporterName: 'Rohan V.',
+    eventDateLabel: 'Dec 24, 2026',
+    eventTimeLabel: '2:15 PM',
+    contactPreference: ContactPreference.inAppChat,
+    location: NeighbourhoodLocation(
+      latitude: 11.0182,
+      longitude: 76.9560,
+      neighbourhood: 'Maple Grove',
+      addressLabel: 'Maple Park Entrance',
+      privacyMode: LocationPrivacyMode.approximateZone,
+    ),
+  ),
 ];

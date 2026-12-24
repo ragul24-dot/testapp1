@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../items/domain/item_model.dart';
+import '../../matching/application/item_matcher.dart';
 import '../domain/app_notification.dart';
 
 /// Coordinates Findora notifications across messages, matches, report updates,
@@ -193,26 +194,21 @@ class NotificationsController extends ChangeNotifier {
       }
     }
 
-    // Check opposite-type same-category items for possible match
-    final oppositeType =
-        newItem.type == ReportType.lost ? ReportType.found : ReportType.lost;
-    final match = existingItems.where((other) {
-      return other.id != newItem.id &&
-          other.type == oppositeType &&
-          other.status == ReportStatus.open &&
-          other.category == newItem.category;
-    }).firstOrNull;
-
-    if (match != null) {
+    // Smart match detection comparing category, keywords, location, color, date & description
+    final matches = ItemMatcher.findMatchesForItem(newItem, existingItems);
+    if (matches.isNotEmpty) {
+      final best = matches.first;
+      final candidate = best.otherItemFor(newItem.id);
+      final reasonPreview = best.reasons.take(2).join(' · ');
       _notifications.insert(
         0,
         AppNotification(
           id: 'notif-match-${DateTime.now().microsecondsSinceEpoch}',
           type: NotificationType.possibleMatch,
-          title: 'Possible match in ${newItem.category.label}',
-          body: '"${newItem.title}" may match "${match.title}".',
+          title: '${best.scorePercent}% possible match in ${newItem.category.label}',
+          body: '"${newItem.title}" may match "${candidate.title}" ($reasonPreview).',
           timestampLabel: 'Just now',
-          relatedItemId: match.id,
+          relatedItemId: candidate.id,
         ),
       );
     }

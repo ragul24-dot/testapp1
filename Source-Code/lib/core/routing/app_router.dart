@@ -8,6 +8,7 @@ import '../../features/auth/presentation/sign_up_screen.dart';
 import '../../features/items/domain/feed_filter.dart';
 import '../../features/items/domain/item_model.dart';
 import '../../features/items/presentation/item_detail_screen.dart';
+import '../../features/matching/presentation/matches_screen.dart';
 import '../../features/messaging/application/messaging_controller.dart';
 import '../../features/messaging/presentation/chat_thread_screen.dart';
 import '../../features/notifications/application/notifications_controller.dart';
@@ -117,6 +118,7 @@ abstract final class AppRouter {
             settings: settings,
             builder: (context) => ItemDetailScreen(
               item: args.item,
+              allItems: items,
               onItemUpdated: onItemUpdated,
               onStartSecureChat: (item, initialMessage) {
                 final conversation =
@@ -151,6 +153,12 @@ abstract final class AppRouter {
           );
         }
         return _notFoundRoute(settings);
+
+      case AppRoutes.matches:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => MatchesScreen(items: items),
+        );
 
       default:
         return _notFoundRoute(settings);

@@ -9,6 +9,7 @@ import '../../../core/widgets/category_chip.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/item_card.dart';
 import '../../../core/widgets/section_header.dart';
+import '../../matching/application/item_matcher.dart';
 import '../domain/feed_filter.dart';
 import '../domain/item_model.dart';
 import 'widgets/advanced_filter_sheet.dart';
@@ -63,6 +64,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         .where((i) => i.status == ReportStatus.reunited)
         .length;
     final advancedCount = _filter.advancedFilterCount;
+    final matchCount = ItemMatcher.findAllMatches(widget.items).length;
 
     return ResponsiveContainer(
       child: CustomScrollView(
@@ -285,6 +287,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   ],
                   if (!_filter.hasAnyFilter) ...[
+                    if (matchCount > 0) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: colors.foundContainer,
+                            child: Icon(
+                              Icons.auto_awesome_outlined,
+                              color: colors.found,
+                            ),
+                          ),
+                          title: Text(
+                            '$matchCount possible ${matchCount == 1 ? 'match' : 'matches'} found',
+                          ),
+                          subtitle: const Text(
+                            'Compare lost & found reports by category, color, location, and date.',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () {
+                            Navigator.of(context).pushNamed(AppRoutes.matches);
+                          },
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.md),
                     SectionHeader(
                       title: 'Recent activity',

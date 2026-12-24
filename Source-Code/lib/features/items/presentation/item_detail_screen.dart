@@ -8,22 +8,26 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../location/presentation/widgets/interactive_location_map.dart';
+import '../../matching/application/item_matcher.dart';
+import '../../matching/presentation/widgets/match_suggestion_card.dart';
 import '../../report/domain/report_photo.dart';
 import '../domain/item_model.dart';
 import 'widgets/contact_reporter_sheet.dart';
 import 'widgets/report_timeline_card.dart';
 
 /// Detailed report view showing photos, description, location, timeline,
-/// owner/reporter info, report status, secure chat contact, and resolve action.
+/// owner/reporter info, report status, possible matches, secure chat contact, and resolve action.
 class ItemDetailScreen extends StatefulWidget {
   const ItemDetailScreen({
     super.key,
     required this.item,
+    this.allItems = const [],
     this.onItemUpdated,
     this.onStartSecureChat,
   });
 
   final ItemReport item;
+  final List<ItemReport> allItems;
   final ValueChanged<ItemReport>? onItemUpdated;
   final String Function(ItemReport item, String initialMessage)?
       onStartSecureChat;
@@ -57,6 +61,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final initial = _item.reporterName.trim().isNotEmpty
         ? _item.reporterName.trim()[0].toUpperCase()
         : 'N';
+    final suggestedMatches = ItemMatcher.findMatchesForItem(
+      _item,
+      widget.allItems,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -204,6 +212,25 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 Text('Report timeline', style: theme.textTheme.titleMedium),
                 const SizedBox(height: AppSpacing.xs),
                 ReportTimelineCard(events: _item.timelineEvents),
+                if (suggestedMatches.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  Text('Possible matches', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  for (var i = 0; i < suggestedMatches.length; i++) ...[
+                    MatchSuggestionCard(
+                      suggestion: suggestedMatches[i],
+                      focusItemId: _item.id,
+                      onItemTap: (matched) {
+                        Navigator.of(context).pushNamed(
+                          AppRoutes.itemDetail,
+                          arguments: ItemDetailArgs(item: matched),
+                        );
+                      },
+                    ),
+                    if (i < suggestedMatches.length - 1)
+                      const SizedBox(height: AppSpacing.sm),
+                  ],
+                ],
                 const SizedBox(height: AppSpacing.lg),
                 Text(
                   _item.type == ReportType.lost

@@ -14,6 +14,8 @@ import 'package:findora/features/items/domain/feed_filter.dart';
 import 'package:findora/features/items/domain/item_model.dart';
 import 'package:findora/features/location/application/location_service.dart';
 import 'package:findora/features/location/domain/neighbourhood_location.dart';
+import 'package:findora/features/matching/application/item_matcher.dart';
+import 'package:findora/features/matching/domain/match_suggestion.dart';
 import 'package:findora/features/messaging/application/chat_privacy_guard.dart';
 import 'package:findora/features/notifications/domain/app_notification.dart';
 import 'package:findora/features/onboarding/application/onboarding_controller.dart';
@@ -204,6 +206,21 @@ void main() {
 
     final clean = ChatPrivacyGuard.sanitize('Meet at Maple Park north gate');
     expect(clean.wasRedacted, isFalse);
+  });
+
+  test('ItemMatcher scores Lost and Found pairs across category, keywords, location, color, date, and description', () {
+    final matches = ItemMatcher.findAllMatches(sampleNeighbourhoodItems);
+    expect(matches, isNotEmpty);
+
+    final top = matches.first;
+    expect(top.scorePercent, greaterThanOrEqualTo(70));
+    expect(top.confidence, MatchConfidence.high);
+    expect(top.factorScores['category'], 25);
+    expect(top.factorScores['color'], 15);
+    expect(top.factorScores['date'], 10);
+    expect(top.factorScores['location'], greaterThan(0));
+    expect(top.factorScores['keywords'], greaterThan(0));
+    expect(top.factorScores['description'], greaterThan(0));
   });
 
   test('Cards use friendly rounded corners', () {
@@ -590,7 +607,7 @@ void main() {
       ),
     );
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
 
     await tester.tap(
@@ -714,8 +731,20 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Silver Polaroid camera').first);
-    await tester.tap(find.text('Silver Polaroid camera').first);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.descendant(
+        of: find.byType(NeighbourhoodItemCard).first,
+        matching: find.text('Silver Polaroid camera'),
+      ),
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NeighbourhoodItemCard).first,
+        matching: find.text('Silver Polaroid camera'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('electronics_camera_photo.jpg'), findsOneWidget);
@@ -810,8 +839,20 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Brown leather cardholder').first);
-    await tester.tap(find.text('Brown leather cardholder').first);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.descendant(
+        of: find.byType(NeighbourhoodItemCard).first,
+        matching: find.text('Brown leather cardholder'),
+      ),
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NeighbourhoodItemCard).first,
+        matching: find.text('Brown leather cardholder'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('wallets_front_view.jpg'), findsOneWidget);
@@ -966,7 +1007,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
 
     expect(
@@ -974,12 +1015,12 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.ensureVisible(
-      find.text('Maple Grove · Near Maple Park North Gate (~250 m zone)'),
+    final helmetTitle = find.descendant(
+      of: find.byType(NeighbourhoodItemCard).first,
+      matching: find.text('Blue bike helmet'),
     );
-    await tester.tap(
-      find.text('Maple Grove · Near Maple Park North Gate (~250 m zone)'),
-    );
+    await tester.ensureVisible(helmetTitle);
+    await tester.tap(helmetTitle);
     await tester.pumpAndSettle();
 
     expect(find.text('Location area'), findsOneWidget);
@@ -1004,7 +1045,7 @@ void main() {
       ),
     );
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
 
     final firstCard = find.byType(NeighbourhoodItemCard).first;
@@ -1122,7 +1163,7 @@ void main() {
       ),
     );
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
 
     await tester.tap(
@@ -1264,6 +1305,37 @@ void main() {
     await tester.tap(find.text('Mark all read'));
     await tester.pumpAndSettle();
     expect(find.text('You are all caught up'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Smart Matching Engine displays possible matches on Explore and ItemDetailScreen',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.ensureVisible(find.textContaining('possible match'));
+    await tester.tap(find.textContaining('possible match'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Suggested Matches'), findsOneWidget);
+    expect(find.text('Silver keyring with green lanyard'), findsOneWidget);
+    expect(find.text('Silver house keys with green fabric tag'), findsOneWidget);
+
+    await tester.tap(find.text('Silver keyring with green lanyard'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Possible matches'));
+    expect(find.text('Possible matches'), findsOneWidget);
+    expect(find.text('Silver house keys with green fabric tag'), findsOneWidget);
   });
 
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {
