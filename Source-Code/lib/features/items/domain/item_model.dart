@@ -6,6 +6,19 @@ enum ReportType { lost, found }
 /// Resolution lifecycle for a neighbourhood item report.
 enum ReportStatus { open, reunited }
 
+/// Preferred method for neighbours to reach the reporter.
+enum ContactPreference {
+  inAppChat('In-app message', Icons.chat_bubble_outline),
+  phoneCall('Phone call', Icons.call_outlined),
+  smsText('SMS / Text', Icons.sms_outlined),
+  email('Email', Icons.mail_outline);
+
+  const ContactPreference(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
 /// Standard neighbourhood item categories.
 enum ItemCategory {
   all('All', Icons.grid_view_rounded),
@@ -37,6 +50,12 @@ class ItemReport {
     required this.distanceLabel,
     required this.timeAgo,
     required this.reporterName,
+    this.photoLabel,
+    this.eventDateLabel,
+    this.eventTimeLabel,
+    this.contactPreference = ContactPreference.inAppChat,
+    this.contactDetail,
+    this.additionalNotes,
   });
 
   final String id;
@@ -50,4 +69,10 @@ class ItemReport {
   final String distanceLabel;
   final String timeAgo;
   final String reporterName;
+  final String? photoLabel;
+  final String? eventDateLabel;
+  final String? eventTimeLabel;
+  final ContactPreference contactPreference;
+  final String? contactDetail;
+  final String? additionalNotes;
 }

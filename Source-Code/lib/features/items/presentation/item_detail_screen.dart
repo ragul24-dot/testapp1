@@ -19,6 +19,15 @@ class ItemDetailScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
 
+    final whenText = [
+      if (item.eventDateLabel != null) item.eventDateLabel!,
+      if (item.eventTimeLabel != null) item.eventTimeLabel!,
+    ].join(' · ');
+
+    final contactText = item.contactDetail != null
+        ? '${item.contactPreference.label} (${item.contactDetail})'
+        : item.contactPreference.label;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Report Details')),
       body: SafeArea(
@@ -33,7 +42,9 @@ class ItemDetailScreen extends StatelessWidget {
                   height: 164,
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainer,
+                    color: item.photoLabel != null
+                        ? colors.trustTint
+                        : theme.colorScheme.surfaceContainer,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: colors.borderSubtle),
                   ),
@@ -41,13 +52,15 @@ class ItemDetailScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        item.category.icon,
+                        item.photoLabel != null
+                            ? Icons.photo_outlined
+                            : item.category.icon,
                         size: 48,
                         color: theme.colorScheme.primary,
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        item.category.label,
+                        item.photoLabel ?? item.category.label,
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: colors.textMuted,
                         ),
@@ -78,8 +91,24 @@ class ItemDetailScreen extends StatelessWidget {
                       children: [
                         _MetaRow(
                           icon: Icons.location_on_outlined,
-                          label: 'Location',
+                          label: item.type == ReportType.lost
+                              ? 'Last seen'
+                              : 'Found at',
                           value: '${item.neighbourhood} · ${item.landmark}',
+                        ),
+                        if (whenText.isNotEmpty) ...[
+                          const Divider(height: AppSpacing.lg),
+                          _MetaRow(
+                            icon: Icons.event_outlined,
+                            label: 'Date & time',
+                            value: whenText,
+                          ),
+                        ],
+                        const Divider(height: AppSpacing.lg),
+                        _MetaRow(
+                          icon: item.contactPreference.icon,
+                          label: 'Contact',
+                          value: contactText,
                         ),
                         const Divider(height: AppSpacing.lg),
                         _MetaRow(
@@ -101,6 +130,17 @@ class ItemDetailScreen extends StatelessWidget {
                 Text('Description', style: theme.textTheme.titleMedium),
                 const SizedBox(height: AppSpacing.xs),
                 Text(item.description, style: theme.textTheme.bodyLarge),
+                if (item.additionalNotes != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text('Additional notes', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    item.additionalNotes!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.textMuted,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
@@ -134,13 +174,13 @@ class ItemDetailScreen extends StatelessWidget {
                   label: item.type == ReportType.lost
                       ? 'I spotted this item'
                       : 'Claim or verify ownership',
-                  icon: Icons.chat_bubble_outline,
+                  icon: item.contactPreference.icon,
                   fullWidth: true,
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'Contact flow for "${item.title}" will open here.',
+                          'Reach ${item.reporterName} via $contactText.',
                         ),
                       ),
                     );

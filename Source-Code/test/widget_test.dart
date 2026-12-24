@@ -495,18 +495,103 @@ void main() {
     );
     await tester.enterText(
       find.byType(TextFormField).at(1),
-      'Community tennis court',
+      'Left on the bench with a green sticker.',
     );
     await tester.enterText(
       find.byType(TextFormField).at(2),
-      'Left on the bench with a green sticker.',
+      'Community tennis court',
     );
 
-    await tester.ensureVisible(find.text('Publish to Neighbourhood'));
-    await tester.tap(find.text('Publish to Neighbourhood'));
+    await tester.ensureVisible(find.text('Submit Lost Report'));
+    await tester.tap(find.text('Submit Lost Report'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Red insulated water bottle'), findsOneWidget);
+    expect(find.text('Red insulated water bottle'), findsWidgets);
+  });
+
+  testWidgets(
+      'Report Lost Item form supports photo upload, contact preference, and notes',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Report Lost'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Silver Polaroid camera',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Vintage instant camera inside a tan strap pouch.',
+    );
+
+    await tester.ensureVisible(find.text('Electronics'));
+    await tester.tap(find.text('Electronics'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Add item photo (optional)'));
+    await tester.tap(find.text('Add item photo (optional)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take a photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photo attached'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).at(2),
+      'Maple Park fountain steps',
+    );
+
+    expect(find.text('Last seen date'), findsOneWidget);
+    expect(find.text('Last seen time'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Phone call'));
+    await tester.tap(find.text('Phone call'));
+    await tester.pumpAndSettle();
+
+    // Missing phone number fails validation
+    await tester.ensureVisible(find.text('Submit Lost Report'));
+    await tester.tap(find.text('Submit Lost Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your phone number.'), findsOneWidget);
+
+    // Fill phone number and additional notes
+    await tester.enterText(find.byType(TextFormField).at(3), '+91 98765 11223');
+    await tester.enterText(
+      find.byType(TextFormField).at(4),
+      'Small brass initials ML on bottom corner.',
+    );
+
+    await tester.ensureVisible(find.text('Submit Lost Report'));
+    await tester.tap(find.text('Submit Lost Report'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Silver Polaroid camera'), findsWidgets);
+
+    // Dismiss the confirmation SnackBar before tapping the item card
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Silver Polaroid camera').first);
+    await tester.tap(find.text('Silver Polaroid camera').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('electronics_camera_photo.jpg'), findsOneWidget);
+    expect(find.text('Phone call (+91 98765 11223)'), findsOneWidget);
+    expect(
+      find.text('Small brass initials ML on bottom corner.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {

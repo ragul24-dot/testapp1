@@ -15,6 +15,11 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     distanceLabel: '250 m away',
     timeAgo: '18m ago',
     reporterName: 'Ananya R.',
+    photoLabel: 'keys_lanyard_photo.jpg',
+    eventDateLabel: 'Dec 24, 2026',
+    eventTimeLabel: '2:40 PM',
+    contactPreference: ContactPreference.inAppChat,
+    additionalNotes: 'Kept safely with the park security booth.',
   ),
   ItemReport(
     id: 'item-102',
@@ -29,6 +34,12 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     distanceLabel: '450 m away',
     timeAgo: '1h ago',
     reporterName: 'Karthik M.',
+    photoLabel: 'milo_tabby_photo.jpg',
+    eventDateLabel: 'Dec 24, 2026',
+    eventTimeLabel: '1:15 PM',
+    contactPreference: ContactPreference.phoneCall,
+    contactDetail: '+91 98765 43210',
+    additionalNotes: 'Microchipped; please call anytime if spotted.',
   ),
   ItemReport(
     id: 'item-103',
@@ -43,6 +54,9 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     distanceLabel: '700 m away',
     timeAgo: '3h ago',
     reporterName: 'Priya S.',
+    eventDateLabel: 'Dec 24, 2026',
+    eventTimeLabel: '11:30 AM',
+    contactPreference: ContactPreference.inAppChat,
   ),
   ItemReport(
     id: 'item-104',
@@ -57,5 +71,8 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     distanceLabel: '900 m away',
     timeAgo: 'Yesterday',
     reporterName: 'Dev K.',
+    eventDateLabel: 'Dec 23, 2026',
+    eventTimeLabel: '5:20 PM',
+    contactPreference: ContactPreference.inAppChat,
   ),
 ];
