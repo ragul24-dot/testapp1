@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [154b590] - 2026-12-24 15:36:00 IST
+
+- **Progression**: `be15c9f` --> `c0cb8dd` --> `154b590`
+- **Old Commit Hash**: `be15c9f` (changelog commit: `c0cb8dd`)
+- **New Commit Hash**: `154b590`
+- **Timestamp (IST)**: `2026-12-24 15:36:00 IST`
+- **Commit Message**: `feat(search): add advanced search and filtering by keyword, category, location, date, distance, type, and status`
+
+### Progression Summary
+Added FeedFilter domain model and multi-criteria matching engine supporting keyword, category, location, date range, distance radius, lost/found type, and report status.
+Built showAdvancedFilterSheet modal with quick neighbourhood chips, status/date/distance selectors, sort order, Clear all, and Apply filters.
+Integrated the Filters button with active count badge and removable InputChips into ExploreScreen.
+Verified 0 analyzer issues with `flutter analyze` and passed all 25 unit and widget tests in `test/widget_test.dart`.
+
+### Keylogger Report
+The newest file in setup/keylogger/Windows/logs/ remains 2026-12-24__14-12-29.log (0 B, empty) while prompts continue directly in the IDE chat.
+Earlier session logs were recorded against prior checkpoints.
+All committed files match the Search and Filters requirements with no secrets or build artifacts included.
+
+---
+
 ## [be15c9f] - 2026-12-24 15:32:00 IST
 
 - **Progression**: `f0b2319` --> `3d82095` --> `be15c9f`
