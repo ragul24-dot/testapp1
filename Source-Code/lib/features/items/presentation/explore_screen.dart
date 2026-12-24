@@ -10,29 +10,46 @@ import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/item_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../domain/item_model.dart';
+import 'widgets/recent_activity_card.dart';
 
 enum FeedTypeFilter { all, lost, found }
 
-/// Mobile-first neighbourhood feed of nearby lost and found reports.
+/// Mobile-first Home Dashboard featuring quick actions, search, filters,
+/// recent neighbourhood activity, and nearby lost & found posts.
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({
     super.key,
     required this.items,
-    required this.onCreateReportTap,
+    required this.onReportLostTap,
+    required this.onReportFoundTap,
+    required this.onViewUpdatesTap,
+    this.neighbourhood = 'Maple Grove',
   });
 
   final List<ItemReport> items;
-  final VoidCallback onCreateReportTap;
+  final VoidCallback onReportLostTap;
+  final VoidCallback onReportFoundTap;
+  final VoidCallback onViewUpdatesTap;
+  final String neighbourhood;
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
   FeedTypeFilter _typeFilter = FeedTypeFilter.all;
   ItemCategory _selectedCategory = ItemCategory.all;
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   List<ItemReport> get _filteredItems {
+    final query = _searchQuery.trim().toLowerCase();
     return widget.items.where((item) {
       final matchesType = switch (_typeFilter) {
         FeedTypeFilter.all => true,
@@ -41,7 +58,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
       };
       final matchesCategory = _selectedCategory == ItemCategory.all ||
           item.category == _selectedCategory;
-      return matchesType && matchesCategory;
+      final matchesQuery = query.isEmpty ||
+          item.title.toLowerCase().contains(query) ||
+          item.description.toLowerCase().contains(query) ||
+          item.landmark.toLowerCase().contains(query) ||
+          item.neighbourhood.toLowerCase().contains(query) ||
+          item.category.label.toLowerCase().contains(query);
+      return matchesType && matchesCategory && matchesQuery;
     }).toList();
   }
 
@@ -50,6 +73,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
     final filtered = _filteredItems;
+    final openLostCount = widget.items
+        .where((i) => i.type == ReportType.lost && i.status == ReportStatus.open)
+        .length;
+    final openFoundCount = widget.items
+        .where((i) => i.type == ReportType.found && i.status == ReportStatus.open)
+        .length;
+    final reunitedCount = widget.items
+        .where((i) => i.status == ReportStatus.reunited)
+        .length;
 
     return ResponsiveContainer(
       child: CustomScrollView(
@@ -83,7 +115,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             const SizedBox(width: AppSpacing.xs),
                             Expanded(
                               child: Text(
-                                'Maple Grove · 1 km trusted circle',
+                                '${widget.neighbourhood} · 1 km trusted circle',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.labelLarge?.copyWith(
@@ -100,15 +132,78 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         ),
                         const SizedBox(height: AppSpacing.xxs),
                         Text(
-                          'Neighbours helping neighbours reunite lost belongings safely.',
+                          '$openLostCount lost · $openFoundCount found · $reunitedCount reunited nearby',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.textMuted,
                           ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: widget.onReportLostTap,
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: colors.lostContainer,
+                                  foregroundColor: colors.lost,
+                                  side: BorderSide(
+                                    color: colors.lost.withValues(alpha: 0.25),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.search_outlined,
+                                  size: AppSizes.iconSm,
+                                ),
+                                label: const Text(
+                                  'Report Lost',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: widget.onReportFoundTap,
+                                icon: const Icon(
+                                  Icons.volunteer_activism_outlined,
+                                  size: AppSizes.iconSm,
+                                ),
+                                label: const Text(
+                                  'Report Found',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    controller: _searchController,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (value) {
+                      setState(() => _searchQuery = value);
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Search items, landmarks, or streets...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close),
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   SegmentedButton<FeedTypeFilter>(
                     segments: const [
                       ButtonSegment(
@@ -151,31 +246,54 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       },
                     ),
                   ),
+                  if (_searchQuery.isEmpty &&
+                      _typeFilter == FeedTypeFilter.all &&
+                      _selectedCategory == ItemCategory.all) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    SectionHeader(
+                      title: 'Recent activity',
+                      subtitle: 'Latest sightings and reunions near you',
+                      actionLabel: 'See all',
+                      onAction: widget.onViewUpdatesTap,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    RecentActivityCard(
+                      items: widget.items,
+                      onItemTap: (item) => _openDetails(context, item),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.md),
                   SectionHeader(
-                    title: 'Recent reports',
+                    title: 'Nearby posts',
                     subtitle:
-                        '${filtered.length} ${filtered.length == 1 ? 'item' : 'items'} in your area',
+                        '${filtered.length} ${filtered.length == 1 ? 'report' : 'reports'} in your area',
                   ),
                 ],
               ),
             ),
           ),
           if (filtered.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyStateView(
-                icon: Icons.manage_search_outlined,
-                title: 'No matching reports',
-                subtitle:
-                    'Try clearing your filters or post a new lost or found report for your neighbours.',
-                actionLabel: 'Reset filters',
-                onAction: () {
-                  setState(() {
-                    _typeFilter = FeedTypeFilter.all;
-                    _selectedCategory = ItemCategory.all;
-                  });
-                },
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.sm,
+                  bottom: AppSpacing.xxl,
+                ),
+                child: EmptyStateView(
+                  icon: Icons.manage_search_outlined,
+                  title: 'No matching reports',
+                  subtitle:
+                      'Try clearing your search or filters, or post a new lost or found report for your neighbours.',
+                  actionLabel: 'Reset search & filters',
+                  onAction: () {
+                    _searchController.clear();
+                    setState(() {
+                      _searchQuery = '';
+                      _typeFilter = FeedTypeFilter.all;
+                      _selectedCategory = ItemCategory.all;
+                    });
+                  },
+                ),
               ),
             )
           else

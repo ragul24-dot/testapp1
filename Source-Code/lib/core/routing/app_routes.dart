@@ -3,6 +3,10 @@ import '../../features/items/domain/item_model.dart';
 /// Named route constants used across Findora.
 abstract final class AppRoutes {
   static const String home = '/';
+  static const String onboarding = '/onboarding';
+  static const String login = '/login';
+  static const String signup = '/signup';
+  static const String forgotPassword = '/forgot-password';
   static const String report = '/report';
   static const String itemDetail = '/item-detail';
 }

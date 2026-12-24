@@ -1,16 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_spacing.dart';
+import '../../features/auth/application/auth_controller.dart';
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/password_reset_screen.dart';
+import '../../features/auth/presentation/sign_up_screen.dart';
 import '../../features/items/domain/item_model.dart';
 import '../../features/items/presentation/item_detail_screen.dart';
+import '../../features/onboarding/application/onboarding_controller.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/report/presentation/report_item_screen.dart';
 import '../../features/shell/presentation/main_shell_screen.dart';
 import 'app_routes.dart';
 
-/// Centralized route generator for Findora navigation.
+/// Centralized route generator for Findora onboarding, auth, and app screens.
 abstract final class AppRouter {
   static Route<dynamic> onGenerateRoute(
     RouteSettings settings, {
+    required OnboardingController onboardingController,
+    required AuthController authController,
     required ThemeMode themeMode,
     required ValueChanged<ThemeMode> onThemeModeChanged,
     required List<ItemReport> items,
@@ -20,12 +28,60 @@ abstract final class AppRouter {
       case AppRoutes.home:
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => MainShellScreen(
-            themeMode: themeMode,
-            onThemeModeChanged: onThemeModeChanged,
-            items: items,
-            onReportSubmitted: onReportSubmitted,
+          builder: (_) => ListenableBuilder(
+            listenable: Listenable.merge([
+              onboardingController,
+              authController,
+            ]),
+            builder: (context, _) {
+              if (!onboardingController.hasCompleted) {
+                return OnboardingScreen(
+                  onFinished: onboardingController.complete,
+                );
+              }
+              if (!authController.isAuthenticated && !authController.isGuest) {
+                return LoginScreen(authController: authController);
+              }
+              return MainShellScreen(
+                authController: authController,
+                themeMode: themeMode,
+                onThemeModeChanged: onThemeModeChanged,
+                items: items,
+                onReportSubmitted: onReportSubmitted,
+              );
+            },
           ),
+        );
+
+      case AppRoutes.onboarding:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (context) => OnboardingScreen(
+            onFinished: () {
+              onboardingController.complete();
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              }
+            },
+          ),
+        );
+
+      case AppRoutes.login:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => LoginScreen(authController: authController),
+        );
+
+      case AppRoutes.signup:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => SignUpScreen(authController: authController),
+        );
+
+      case AppRoutes.forgotPassword:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => PasswordResetScreen(authController: authController),
         );
 
       case AppRoutes.report:
@@ -82,7 +138,7 @@ abstract final class AppRouter {
                     AppRoutes.home,
                     (route) => false,
                   ),
-                  child: const Text('Back to Nearby'),
+                  child: const Text('Back to Home'),
                 ),
               ],
             ),

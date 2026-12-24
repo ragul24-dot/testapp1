@@ -10,9 +10,18 @@ import '../../items/domain/item_model.dart';
 
 /// Mobile-first form screen for submitting a lost or found neighbourhood report.
 class ReportItemScreen extends StatefulWidget {
-  const ReportItemScreen({super.key, required this.onReportSubmitted});
+  const ReportItemScreen({
+    super.key,
+    required this.onReportSubmitted,
+    this.initialReportType = ReportType.lost,
+    this.neighbourhood = 'Maple Grove',
+    this.reporterName = 'You',
+  });
 
   final ValueChanged<ItemReport> onReportSubmitted;
+  final ReportType initialReportType;
+  final String neighbourhood;
+  final String reporterName;
 
   @override
   State<ReportItemScreen> createState() => _ReportItemScreenState();
@@ -24,8 +33,22 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   final _landmarkController = TextEditingController();
   final _descriptionController = TextEditingController();
 
-  ReportType _reportType = ReportType.lost;
+  late ReportType _reportType;
   ItemCategory _category = ItemCategory.keys;
+
+  @override
+  void initState() {
+    super.initState();
+    _reportType = widget.initialReportType;
+  }
+
+  @override
+  void didUpdateWidget(covariant ReportItemScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialReportType != widget.initialReportType) {
+      _reportType = widget.initialReportType;
+    }
+  }
 
   @override
   void dispose() {
@@ -164,11 +187,11 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       type: _reportType,
       status: ReportStatus.open,
       category: _category,
-      neighbourhood: 'Maple Grove',
+      neighbourhood: widget.neighbourhood,
       landmark: _landmarkController.text.trim(),
       distanceLabel: 'Just nearby',
       timeAgo: 'Just now',
-      reporterName: 'You',
+      reporterName: widget.reporterName,
     );
 
     widget.onReportSubmitted(newItem);

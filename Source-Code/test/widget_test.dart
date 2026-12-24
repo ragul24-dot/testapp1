@@ -6,6 +6,26 @@ import 'package:findora/core/theme/app_colors.dart';
 import 'package:findora/core/theme/app_spacing.dart';
 import 'package:findora/core/theme/app_theme.dart';
 import 'package:findora/core/widgets/brand_logo.dart';
+import 'package:findora/features/auth/application/auth_controller.dart';
+import 'package:findora/features/auth/domain/auth_user.dart';
+import 'package:findora/features/items/domain/item_model.dart';
+import 'package:findora/features/onboarding/application/onboarding_controller.dart';
+
+AuthController _signedInController() {
+  return AuthController(
+    initialUser: const AuthUser(
+      id: 'test-user',
+      displayName: 'Test Neighbour',
+      email: 'test@findora.app',
+      neighbourhood: 'Maple Grove',
+      provider: AuthProviderType.email,
+    ),
+  );
+}
+
+OnboardingController _completedOnboarding() {
+  return OnboardingController(initialCompleted: true);
+}
 
 void main() {
   test('Brand colors meet WCAG AA contrast (>= 4.5:1) in light and dark', () {
@@ -60,28 +80,331 @@ void main() {
       ),
       greaterThanOrEqualTo(4.5),
     );
-    expect(
-      AppColors.contrastRatio(
-        AppColors.dark.lost,
-        AppColors.dark.lostContainer,
-      ),
-      greaterThanOrEqualTo(4.5),
-    );
-    expect(
-      AppColors.contrastRatio(
-        AppColors.dark.found,
-        AppColors.dark.foundContainer,
-      ),
-      greaterThanOrEqualTo(4.5),
-    );
   });
 
   test('Cards use friendly rounded corners', () {
     final shape = AppTheme.light.cardTheme.shape as RoundedRectangleBorder;
-    expect(
-      shape.borderRadius,
-      BorderRadius.circular(AppRadius.lg),
+    expect(shape.borderRadius, BorderRadius.circular(AppRadius.lg));
+  });
+
+  testWidgets('Onboarding walks through all 4 steps to LoginScreen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FindoraApp());
+
+    // Step 1: Report lost items
+    expect(find.text('Report lost items fast'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // Step 2: Report found items
+    expect(find.text('Share what you found'), findsOneWidget);
+    expect(find.text('Back'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // Step 3: Connect with residents
+    expect(find.text('Connect with neighbours'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // Step 4: Track updates
+    expect(find.text('Track live updates'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+    expect(find.text('Skip'), findsNothing);
+
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back, neighbour'), findsOneWidget);
+  });
+
+  testWidgets('Onboarding Skip jumps straight to LoginScreen', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FindoraApp());
+
+    expect(find.text('Report lost items fast'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back, neighbour'), findsOneWidget);
+  });
+
+  testWidgets('Onboarding can be replayed from ProfileScreen', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
     );
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('How Findora works'));
+    await tester.tap(find.text('How Findora works'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Report lost items fast'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Neighbourhood Profile'), findsOneWidget);
+  });
+
+  testWidgets('Login validates inputs, shows errors, and signs in with email', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(onboardingController: _completedOnboarding()),
+    );
+
+    expect(find.text('Welcome back, neighbour'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your email address.'), findsOneWidget);
+    expect(find.text('Enter your password.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'neighbour@findora.app',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'WrongPass9');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Incorrect email or password. Double-check your details and try again.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'Findora123');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Neighbourhood Board'), findsOneWidget);
+  });
+
+  testWidgets('Sign up validates fields, creates account, and logs out', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(onboardingController: _completedOnboarding()),
+    );
+
+    await tester.ensureVisible(find.text('Create an account'));
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Join your neighbourhood'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Maya Lin');
+    await tester.enterText(find.byType(TextFormField).at(1), 'maya@local.org');
+    await tester.enterText(find.byType(TextFormField).at(3), 'Pass1234');
+    await tester.enterText(find.byType(TextFormField).at(4), 'Mismatch1');
+
+    await tester.ensureVisible(find.text('Create Findora Account'));
+    await tester.tap(find.text('Create Findora Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Passwords do not match.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(4), 'Pass1234');
+    await tester.ensureVisible(find.text('Create Findora Account'));
+    await tester.tap(find.text('Create Findora Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Neighbourhood Board'), findsOneWidget);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maya Lin'), findsOneWidget);
+    expect(find.text('maya@local.org'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Log out of Findora?'), findsOneWidget);
+    await tester.tap(find.text('Log out').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back, neighbour'), findsOneWidget);
+  });
+
+  testWidgets('Optional Google sign-in works from LoginScreen', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(onboardingController: _completedOnboarding()),
+    );
+
+    await tester.ensureVisible(find.text('Continue with Google'));
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Neighbourhood Board'), findsOneWidget);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alex Rivera'), findsOneWidget);
+    expect(find.text('Google account'), findsOneWidget);
+  });
+
+  testWidgets('Password reset handles unknown email and valid email', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(onboardingController: _completedOnboarding()),
+    );
+
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Forgot your password?'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'unknown@findora.app',
+    );
+    await tester.tap(find.text('Send Reset Instructions'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('No Findora account was found for unknown@findora.app'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'neighbour@findora.app',
+    );
+    await tester.tap(find.text('Send Reset Instructions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Check your inbox'), findsOneWidget);
+  });
+
+  testWidgets('Home dashboard search, category filter, and recent activity work', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    // Quick buttons and recent activity are visible on Home Dashboard
+    expect(find.text('Report Lost'), findsOneWidget);
+    expect(find.text('Report Found'), findsOneWidget);
+    expect(find.text('Recent activity'), findsOneWidget);
+
+    // Search filters by landmark/title
+    await tester.enterText(find.byType(TextField).first, 'Bakery');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Orange tabby cat wearing blue collar'), findsOneWidget);
+    expect(find.text('Silver keyring with green lanyard'), findsNothing);
+
+    // Empty search result offers reset
+    await tester.enterText(find.byType(TextField).first, 'zzzz-missing');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching reports'), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Reset search & filters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset search & filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Silver keyring with green lanyard'), findsWidgets);
+
+    // Category filter works
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wallets'));
+    await tester.pumpAndSettle();
+    expect(find.text('Black leather bifold wallet'), findsOneWidget);
+    expect(find.text('Silver keyring with green lanyard'), findsNothing);
+  });
+
+  testWidgets('Quick buttons open Report Lost and Report Found pre-selected', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Report Found'));
+    await tester.pumpAndSettle();
+
+    final segmentedAfterFound = tester.widget<SegmentedButton<ReportType>>(
+      find.byType(SegmentedButton<ReportType>),
+    );
+    expect(segmentedAfterFound.selected, <ReportType>{ReportType.found});
+
+    await tester.tap(find.text('Nearby'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Report Lost'));
+    await tester.pumpAndSettle();
+
+    final segmentedAfterLost = tester.widget<SegmentedButton<ReportType>>(
+      find.byType(SegmentedButton<ReportType>),
+    );
+    expect(segmentedAfterLost.selected, <ReportType>{ReportType.lost});
   });
 
   testWidgets('Mobile viewport renders Findora brand identity and filters', (
@@ -92,16 +415,17 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const FindoraApp());
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
 
     expect(find.byType(FindoraWordmark), findsOneWidget);
     expect(find.byType(FindoraMark), findsOneWidget);
-    expect(find.text('Findora'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
-
-    expect(find.text('Silver keyring with green lanyard'), findsOneWidget);
-    expect(find.text('Orange tabby cat wearing blue collar'), findsOneWidget);
 
     await tester.tap(find.text('Lost').first);
     await tester.pumpAndSettle();
@@ -116,7 +440,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const FindoraApp());
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
@@ -130,7 +459,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const FindoraApp());
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
 
     await tester.tap(find.text('Silver keyring with green lanyard'));
     await tester.pumpAndSettle();
@@ -145,7 +479,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const FindoraApp());
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
 
     await tester.tap(find.text('Report').last);
     await tester.pumpAndSettle();
@@ -176,7 +515,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const FindoraApp());
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();

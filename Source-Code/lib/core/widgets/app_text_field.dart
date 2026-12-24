@@ -13,6 +13,10 @@ class FindoraTextField extends StatelessWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.maxLines = 1,
+    this.obscureText = false,
+    this.keyboardType,
+    this.autofillHints,
+    this.autovalidateMode,
     this.validator,
     this.onChanged,
     this.textInputAction,
@@ -25,6 +29,10 @@ class FindoraTextField extends StatelessWidget {
   final IconData? prefixIcon;
   final Widget? suffixIcon;
   final int maxLines;
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final Iterable<String>? autofillHints;
+  final AutovalidateMode? autovalidateMode;
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onChanged;
   final TextInputAction? textInputAction;
@@ -41,13 +49,19 @@ class FindoraTextField extends StatelessWidget {
         const SizedBox(height: AppSpacing.xs),
         TextFormField(
           controller: controller,
-          maxLines: maxLines,
+          maxLines: obscureText ? 1 : maxLines,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          autofillHints: autofillHints,
+          autovalidateMode: autovalidateMode,
           validator: validator,
           onChanged: onChanged,
           textInputAction: textInputAction,
           decoration: InputDecoration(
             hintText: hintText,
             helperText: helperText,
+            helperMaxLines: 2,
+            errorMaxLines: 2,
             prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
             suffixIcon: suffixIcon,
           ),

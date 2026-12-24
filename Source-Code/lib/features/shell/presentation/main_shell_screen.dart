@@ -4,6 +4,7 @@ import '../../../core/responsive/breakpoints.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/widgets/brand_logo.dart';
 import '../../activity/presentation/activity_screen.dart';
+import '../../auth/application/auth_controller.dart';
 import '../../items/domain/item_model.dart';
 import '../../items/presentation/explore_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -13,12 +14,14 @@ import '../../report/presentation/report_item_screen.dart';
 class MainShellScreen extends StatefulWidget {
   const MainShellScreen({
     super.key,
+    required this.authController,
     required this.themeMode,
     required this.onThemeModeChanged,
     required this.items,
     required this.onReportSubmitted,
   });
 
+  final AuthController authController;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final List<ItemReport> items;
@@ -30,6 +33,7 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   int _selectedIndex = 0;
+  ReportType _reportInitialType = ReportType.lost;
 
   static const List<AdaptiveDestination> _destinations = [
     AdaptiveDestination(
@@ -58,9 +62,19 @@ class _MainShellScreenState extends State<MainShellScreen> {
     setState(() => _selectedIndex = index);
   }
 
+  void _openReportTab(ReportType type) {
+    setState(() {
+      _reportInitialType = type;
+      _selectedIndex = 1;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final isCompact = AppBreakpoints.isCompact(context);
+    final user = widget.authController.currentUser;
+    final neighbourhood = user?.neighbourhood ?? 'Maple Grove';
+    final reporterName = user?.displayName ?? 'Neighbour';
 
     return ResponsiveScaffold(
       destinations: _destinations,
@@ -73,7 +87,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: FilledButton.icon(
-                onPressed: () => _selectTab(1),
+                onPressed: () => _openReportTab(ReportType.lost),
                 icon: const Icon(Icons.add),
                 label: const Text('Report item'),
               ),
@@ -82,7 +96,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       ),
       floatingActionButton: isCompact && _selectedIndex == 0
           ? FloatingActionButton.extended(
-              onPressed: () => _selectTab(1),
+              onPressed: () => _openReportTab(ReportType.lost),
               icon: const Icon(Icons.add),
               label: const Text('Report'),
             )
@@ -92,9 +106,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
         children: [
           ExploreScreen(
             items: widget.items,
-            onCreateReportTap: () => _selectTab(1),
+            neighbourhood: neighbourhood,
+            onReportLostTap: () => _openReportTab(ReportType.lost),
+            onReportFoundTap: () => _openReportTab(ReportType.found),
+            onViewUpdatesTap: () => _selectTab(2),
           ),
           ReportItemScreen(
+            initialReportType: _reportInitialType,
+            neighbourhood: neighbourhood,
+            reporterName: reporterName,
             onReportSubmitted: (item) {
               widget.onReportSubmitted(item);
               _selectTab(0);
@@ -103,8 +123,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
               );
             },
           ),
-          ActivityScreen(onBrowseNearby: () => _selectTab(0)),
+          ActivityScreen(
+            items: widget.items,
+            onBrowseNearby: () => _selectTab(0),
+          ),
           ProfileScreen(
+            authController: widget.authController,
             themeMode: widget.themeMode,
             onThemeModeChanged: widget.onThemeModeChanged,
           ),
