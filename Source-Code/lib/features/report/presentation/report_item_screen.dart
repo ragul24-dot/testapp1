@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../items/domain/item_model.dart';
+import '../domain/report_photo.dart';
 import 'widgets/photo_upload_picker.dart';
 
 /// Mobile-first form screen for submitting a lost or found neighbourhood report.
@@ -46,7 +47,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
 
   late ReportType _reportType;
   ItemCategory _category = ItemCategory.keys;
-  String? _photoLabel;
+  final List<ReportPhoto> _photos = [];
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = TimeOfDay.now();
   ContactPreference _contactPreference = ContactPreference.inAppChat;
@@ -183,12 +184,14 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               const SizedBox(height: AppSpacing.md),
               PhotoUploadPicker(
                 category: _category,
-                selectedPhotoLabel: _photoLabel,
-                onPhotoSelected: (label) {
-                  setState(() => _photoLabel = label);
+                photos: _photos,
+                onPhotosAdded: (added) {
+                  setState(() => _photos.addAll(added));
                 },
-                onPhotoRemoved: () {
-                  setState(() => _photoLabel = null);
+                onPhotoRemoved: (photoId) {
+                  setState(() {
+                    _photos.removeWhere((photo) => photo.id == photoId);
+                  });
                 },
               ),
               const SizedBox(height: AppSpacing.md),
@@ -424,7 +427,8 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       distanceLabel: 'Just nearby',
       timeAgo: 'Just now',
       reporterName: widget.reporterName,
-      photoLabel: _photoLabel,
+      photoLabel: _photos.isNotEmpty ? _photos.first.fileName : null,
+      photos: List<ReportPhoto>.from(_photos),
       eventDateLabel: _formatDate(_selectedDate),
       eventTimeLabel: isLost ? _selectedTime.format(context) : null,
       contactPreference: _contactPreference,
@@ -441,7 +445,7 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
     _contactDetailController.clear();
     _notesController.clear();
     setState(() {
-      _photoLabel = null;
+      _photos.clear();
       _contactPreference = ContactPreference.inAppChat;
       _selectedDate = DateTime.now();
       _selectedTime = TimeOfDay.now();

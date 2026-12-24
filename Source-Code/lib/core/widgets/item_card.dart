@@ -62,14 +62,48 @@ class NeighbourhoodItemCard extends StatelessWidget {
                   Container(
                     width: 54,
                     height: 54,
+                    clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       color: colors.trustTint,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
-                    child: Icon(
-                      item.category.icon,
-                      color: theme.colorScheme.primary,
-                      size: AppSizes.iconLg,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (item.photos.isNotEmpty &&
+                            item.photos.first.bytes != null)
+                          Image.memory(
+                            item.photos.first.bytes!,
+                            fit: BoxFit.cover,
+                          )
+                        else
+                          Icon(
+                            item.category.icon,
+                            color: theme.colorScheme.primary,
+                            size: AppSizes.iconLg,
+                          ),
+                        if (item.photos.length > 1)
+                          Positioned(
+                            right: 3,
+                            bottom: 3,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surface
+                                    .withValues(alpha: 0.9),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.sm),
+                              ),
+                              child: Text(
+                                '+${item.photos.length - 1}',
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),

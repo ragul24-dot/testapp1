@@ -38,36 +38,89 @@ class ItemDetailScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  height: 164,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: item.photoLabel != null
-                        ? colors.trustTint
-                        : theme.colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: colors.borderSubtle),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        item.photoLabel != null
-                            ? Icons.photo_outlined
-                            : item.category.icon,
-                        size: 48,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        item.photoLabel ?? item.category.label,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: colors.textMuted,
+                if (item.photos.isNotEmpty)
+                  SizedBox(
+                    height: 176,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: item.photos.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(width: AppSpacing.sm),
+                      itemBuilder: (context, index) {
+                        final photo = item.photos[index];
+                        return Container(
+                          width: item.photos.length == 1 ? 260 : 200,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            color: colors.trustTint,
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                            border: Border.all(color: colors.borderSubtle),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: photo.bytes != null
+                                    ? Image.memory(
+                                        photo.bytes!,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : Icon(
+                                        Icons.photo_outlined,
+                                        size: 48,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.sm,
+                                  vertical: AppSpacing.xs,
+                                ),
+                                color: theme.colorScheme.surface,
+                                child: Text(
+                                  photo.fileName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  )
+                else
+                  Container(
+                    height: 164,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: item.photoLabel != null
+                          ? colors.trustTint
+                          : theme.colorScheme.surfaceContainer,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(color: colors.borderSubtle),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          item.photoLabel != null
+                              ? Icons.photo_outlined
+                              : item.category.icon,
+                          size: 48,
+                          color: theme.colorScheme.primary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          item.photoLabel ?? item.category.label,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(height: AppSpacing.md),
                 Row(
                   children: [

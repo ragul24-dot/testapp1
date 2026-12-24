@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../report/domain/report_photo.dart';
+
 /// Whether a neighbourhood post is reporting a missing or discovered item.
 enum ReportType { lost, found }
 
@@ -51,6 +53,7 @@ class ItemReport {
     required this.timeAgo,
     required this.reporterName,
     this.photoLabel,
+    this.photos = const [],
     this.eventDateLabel,
     this.eventTimeLabel,
     this.contactPreference = ContactPreference.inAppChat,
@@ -71,10 +74,14 @@ class ItemReport {
   final String timeAgo;
   final String reporterName;
   final String? photoLabel;
+  final List<ReportPhoto> photos;
   final String? eventDateLabel;
   final String? eventTimeLabel;
   final ContactPreference contactPreference;
   final String? contactDetail;
   final String? storageDetails;
   final String? additionalNotes;
+
+  String? get primaryPhotoLabel =>
+      photos.isNotEmpty ? photos.first.fileName : photoLabel;
 }

@@ -10,6 +10,7 @@ import 'package:findora/features/auth/application/auth_controller.dart';
 import 'package:findora/features/auth/domain/auth_user.dart';
 import 'package:findora/features/items/domain/item_model.dart';
 import 'package:findora/features/onboarding/application/onboarding_controller.dart';
+import 'package:findora/features/report/application/photo_processor.dart';
 
 AuthController _signedInController() {
   return AuthController(
@@ -79,6 +80,55 @@ void main() {
         AppColors.darkSurface,
       ),
       greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  test('PhotoProcessor validates file type, size, count, and compresses images', () {
+    final photo = PhotoProcessor.validateAndCompress(
+      fileName: 'wallet_photo.jpg',
+      originalByteCount: 2 * 1024 * 1024,
+      existingCount: 0,
+    );
+
+    expect(photo.mimeType, 'image/jpeg');
+    expect(photo.compressedBytes, lessThan(photo.originalBytes));
+    expect(photo.compressionSavedPercent, greaterThan(0));
+    expect(photo.bytes, isNotNull);
+
+    expect(
+      () => PhotoProcessor.validateAndCompress(
+        fileName: 'document.pdf',
+        originalByteCount: 100 * 1024,
+        existingCount: 0,
+      ),
+      throwsA(isA<PhotoValidationException>()),
+    );
+
+    expect(
+      () => PhotoProcessor.validateAndCompress(
+        fileName: 'huge.png',
+        originalByteCount: 12 * 1024 * 1024,
+        existingCount: 0,
+      ),
+      throwsA(isA<PhotoValidationException>()),
+    );
+
+    expect(
+      () => PhotoProcessor.validateAndCompress(
+        fileName: 'empty.webp',
+        originalByteCount: 0,
+        existingCount: 0,
+      ),
+      throwsA(isA<PhotoValidationException>()),
+    );
+
+    expect(
+      () => PhotoProcessor.validateAndCompress(
+        fileName: 'sixth.jpg',
+        originalByteCount: 200 * 1024,
+        existingCount: PhotoProcessor.maxPhotosPerReport,
+      ),
+      throwsA(isA<PhotoValidationException>()),
     );
   });
 
@@ -540,12 +590,12 @@ void main() {
     await tester.tap(find.text('Electronics'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Add item photo (optional)'));
-    await tester.tap(find.text('Add item photo (optional)'));
+    await tester.ensureVisible(find.text('Add item photos (up to 5)'));
+    await tester.tap(find.text('Add item photos (up to 5)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Take a photo'));
     await tester.pumpAndSettle();
-    expect(find.text('Photo attached'), findsOneWidget);
+    expect(find.text('Photos (1/5)'), findsOneWidget);
 
     await tester.enterText(
       find.byType(TextFormField).at(2),
@@ -631,12 +681,14 @@ void main() {
     await tester.tap(find.text('Wallets'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Add item photo (optional)'));
-    await tester.tap(find.text('Add item photo (optional)'));
+    await tester.ensureVisible(find.text('Add item photos (up to 5)'));
+    await tester.tap(find.text('Add item photos (up to 5)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Choose from gallery'));
+    await tester.tap(find.text('Choose multiple from gallery'));
     await tester.pumpAndSettle();
-    expect(find.text('Photo attached'), findsOneWidget);
+    await tester.tap(find.text('Attach (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photos (1/5)'), findsOneWidget);
 
     await tester.enterText(
       find.byType(TextFormField).at(2),
@@ -679,9 +731,75 @@ void main() {
     await tester.tap(find.text('Brown leather cardholder').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('wallets_gallery_photo.jpg'), findsOneWidget);
+    expect(find.text('wallets_front_view.jpg'), findsOneWidget);
     expect(find.text('Security booth'), findsOneWidget);
     expect(find.text('Email (finder@findora.app)'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Photo Upload System supports multi-photo attach, preview, deletion, and file validation',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Report Lost'));
+    await tester.pumpAndSettle();
+
+    // Multi-select 2 photos from gallery
+    await tester.ensureVisible(find.text('Add item photos (up to 5)'));
+    await tester.tap(find.text('Add item photos (up to 5)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose multiple from gallery'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('keys_closeup_detail.png'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Attach (2)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Photos (2/5)'), findsOneWidget);
+    expect(find.text('keys_front_view.jpg'), findsOneWidget);
+    expect(find.text('keys_closeup_detail.png'), findsOneWidget);
+
+    // Preview dialog shows original vs compressed size and allows deletion
+    await tester.tap(find.text('keys_closeup_detail.png'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Original:'), findsOneWidget);
+    expect(find.textContaining('Compressed:'), findsOneWidget);
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photos (1/5)'), findsOneWidget);
+    expect(find.text('keys_closeup_detail.png'), findsNothing);
+
+    // Invalid file type displays clear validation error
+    await tester.ensureVisible(find.text('Add more'));
+    await tester.tap(find.text('Add more'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Attach custom image file'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '2.0');
+    // Enter invalid extension in filename field inside the dialog
+    final dialogFields = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(dialogFields.first, 'receipt.pdf');
+    await tester.tap(find.text('Upload'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Unsupported file type. Choose a JPG, PNG, or WebP image.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {
