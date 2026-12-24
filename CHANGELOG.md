@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [86015da] - 2026-12-24 14:46:00 IST
+
+- **Progression**: `8ef0568` --> `915dac7` --> `86015da`
+- **Old Commit Hash**: `8ef0568` (changelog commit: `915dac7`)
+- **New Commit Hash**: `86015da`
+- **Timestamp (IST)**: `2026-12-24 14:46:00 IST`
+- **Commit Message**: `feat(core): add authentication, 4-step onboarding, and Home Dashboard`
+
+### Progression Summary
+Added the Findora Authentication module with sign-up, login, password reset, profile logout confirmation, field validators, error banners, and optional Google Sign-In.
+Created the 4-step Onboarding Flow explaining lost reporting, found reporting, resident connections, and live update tracking, with first-launch gating and Profile replay.
+Upgraded the Home Dashboard in ExploreScreen with live search, category/type filters, RecentActivityCard, and pre-selected "Report Lost" / "Report Found" quick buttons.
+Verified zero analyzer issues with `flutter analyze` and passed all 16 widget and contrast tests in `test/widget_test.dart`.
+
+### Keylogger Report
+The newest file in setup/keylogger/Windows/logs/ is 2026-12-24__14-12-29.log (0 B, empty) as the session continued inside the IDE chat.
+Earlier logs 2026-12-24__12-52-23.log and 2026-12-24__13-00-09.log were already recorded against the previous checkpoint.
+All staged and committed changes reflect the requested Authentication, Onboarding, and Home Dashboard features with no secrets or build artifacts.
+
+---
+
 ## [8ef0568] - 2026-12-24 14:22:00 IST
 
 - **Progression**: `a92d0d4` --> `8ef0568`
