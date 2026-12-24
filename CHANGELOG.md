@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [d9a65ee] - 2026-12-24 15:16:00 IST
+
+- **Progression**: `25fa1d4` --> `07d3b72` --> `d9a65ee`
+- **Old Commit Hash**: `25fa1d4` (changelog commit: `07d3b72`)
+- **New Commit Hash**: `d9a65ee`
+- **Timestamp (IST)**: `2026-12-24 15:16:00 IST`
+- **Commit Message**: `feat(media): add multi-photo upload, validation, compression, preview, and deletion`
+
+### Progression Summary
+Added ReportPhoto domain model and PhotoProcessor validation/compression service supporting JPG, PNG, and WebP up to 10 MB and 5 photos per report.
+Upgraded PhotoUploadPicker with multi-select gallery attach, camera snapshot, custom file validation dialog, thumbnail strip, preview modal, and deletion.
+Integrated multi-photo thumbnails on NeighbourhoodItemCard and horizontal gallery previews on ItemDetailScreen.
+Verified 0 analyzer issues with `flutter analyze` and passed all 20 unit and widget tests in `test/widget_test.dart`.
+
+### Keylogger Report
+The newest file in setup/keylogger/Windows/logs/ remains 2026-12-24__14-12-29.log (0 B, empty) as prompts are entered in the IDE chat.
+Earlier session logs were recorded against prior checkpoints.
+All committed files match the Photo Upload System feature with no secrets or build artifacts included.
+
+---
+
 ## [25fa1d4] - 2026-12-24 15:11:00 IST
 
 - **Progression**: `2d9c684` --> `05a4005` --> `25fa1d4`
