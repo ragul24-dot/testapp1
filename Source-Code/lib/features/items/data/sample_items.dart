@@ -72,6 +72,13 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     eventDateLabel: 'Dec 24, 2026',
     eventTimeLabel: '11:30 AM',
     contactPreference: ContactPreference.inAppChat,
+    location: NeighbourhoodLocation(
+      latitude: 11.0148,
+      longitude: 76.9598,
+      neighbourhood: 'Oakridge',
+      addressLabel: 'Oakridge Bus Stop #4',
+      privacyMode: LocationPrivacyMode.approximateZone,
+    ),
   ),
   ItemReport(
     id: 'item-104',
@@ -90,5 +97,12 @@ const List<ItemReport> sampleNeighbourhoodItems = [
     eventTimeLabel: '5:20 PM',
     contactPreference: ContactPreference.inAppChat,
     storageDetails: 'Held at Neighbourhood Library front desk.',
+    location: NeighbourhoodLocation(
+      latitude: 11.0218,
+      longitude: 76.9588,
+      neighbourhood: 'Maple Grove',
+      addressLabel: 'Neighbourhood Library',
+      privacyMode: LocationPrivacyMode.exactLandmark,
+    ),
   ),
 ];

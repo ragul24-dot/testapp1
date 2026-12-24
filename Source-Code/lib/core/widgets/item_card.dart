@@ -5,7 +5,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'status_badge.dart';
 
-/// Friendly rounded card displaying a neighbourhood lost or found report.
+/// Visually clear feed card displaying image, status, distance, category, date, and location.
 class NeighbourhoodItemCard extends StatelessWidget {
   const NeighbourhoodItemCard({
     super.key,
@@ -23,169 +23,235 @@ class NeighbourhoodItemCard extends StatelessWidget {
     final initial = item.reporterName.trim().isNotEmpty
         ? item.reporterName.trim()[0].toUpperCase()
         : 'N';
+    final dateText = item.eventDateLabel ?? item.timeAgo;
+    final hasMemoryImage =
+        item.photos.isNotEmpty && item.photos.first.bytes != null;
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Visual media header with status and distance overlays
+            SizedBox(
+              height: 112,
+              width: double.infinity,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  ItemStatusBadge(type: item.type, status: item.status),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      item.category.label,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colors.textMuted,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Text(
-                    item.timeAgo,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
+                  if (hasMemoryImage)
+                    Image.memory(
+                      item.photos.first.bytes!,
+                      fit: BoxFit.cover,
+                    )
+                  else
+                    Container(
                       color: colors.trustTint,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (item.photos.isNotEmpty &&
-                            item.photos.first.bytes != null)
-                          Image.memory(
-                            item.photos.first.bytes!,
-                            fit: BoxFit.cover,
-                          )
-                        else
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
                           Icon(
                             item.category.icon,
                             color: theme.colorScheme.primary,
-                            size: AppSizes.iconLg,
+                            size: 36,
                           ),
-                        if (item.photos.length > 1)
-                          Positioned(
-                            right: 3,
-                            bottom: 3,
-                            child: Container(
+                          if (item.primaryPhotoLabel != null) ...[
+                            const SizedBox(height: 4),
+                            Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surface
-                                    .withValues(alpha: 0.9),
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.sm),
+                                horizontal: AppSpacing.md,
                               ),
                               child: Text(
-                                '+${item.photos.length - 1}',
-                                style: theme.textTheme.labelSmall,
+                                item.primaryPhotoLabel!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.textMuted,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                          ],
+                        ],
+                      ),
+                    ),
+                  Positioned(
+                    top: AppSpacing.sm,
+                    left: AppSpacing.sm,
+                    child: ItemStatusBadge(
+                      type: item.type,
+                      status: item.status,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          style: theme.textTheme.titleMedium,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                  Positioned(
+                    top: AppSpacing.sm,
+                    right: AppSpacing.sm,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xs,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        border: Border.all(color: colors.borderSubtle),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.near_me_outlined,
+                            size: 13,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            item.effectiveDistanceLabel,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (item.photos.length > 1)
+                    Positioned(
+                      right: AppSpacing.sm,
+                      bottom: AppSpacing.xs,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: 2,
                         ),
-                        const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          item.description,
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          '+${item.photos.length - 1} photos',
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              item.category.icon,
+                              size: 14,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              item.category.label,
+                              style: theme.textTheme.labelSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Icon(
+                        Icons.event_outlined,
+                        size: 14,
+                        color: colors.textMuted,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          dateText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.textMuted,
                           ),
-                          maxLines: 2,
+                        ),
+                      ),
+                      Text(
+                        item.timeAgo,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    item.title,
+                    style: theme.textTheme.titleMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    item.description,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.textMuted,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Divider(height: 1, color: colors.borderSubtle),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 12,
+                        backgroundColor: theme.colorScheme.secondaryContainer,
+                        child: Text(
+                          initial,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSecondaryContainer,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          item.publicLocationLabel,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
+                      ),
+                      if (item.location?.isApproximate ?? false) ...[
+                        const SizedBox(width: AppSpacing.xxs),
+                        Icon(
+                          Icons.shield_outlined,
+                          size: 14,
+                          color: theme.colorScheme.primary,
+                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Divider(height: 1, color: colors.borderSubtle),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 12,
-                    backgroundColor: theme.colorScheme.secondaryContainer,
-                    child: Text(
-                      initial,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSecondaryContainer,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      item.publicLocationLabel,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (item.location?.isApproximate ?? false) ...[
-                    const SizedBox(width: AppSpacing.xxs),
-                    Icon(
-                      Icons.shield_outlined,
-                      size: 14,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ],
-                  const SizedBox(width: AppSpacing.xs),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    child: Text(
-                      item.distanceLabel,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

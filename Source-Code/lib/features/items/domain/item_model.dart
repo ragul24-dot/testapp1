@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../location/application/location_service.dart';
 import '../../location/domain/neighbourhood_location.dart';
 import '../../report/domain/report_photo.dart';
 
@@ -91,4 +92,19 @@ class ItemReport {
   String get publicLocationLabel => location != null
       ? '${location!.neighbourhood} · ${location!.publicSummaryLabel}'
       : '$neighbourhood · $landmark';
+
+  String get effectiveDistanceLabel => LocationService.formatDistanceFromUser(
+        location,
+        fallback: distanceLabel,
+      );
+
+  double get distanceMetersFromUser {
+    if (location == null) return double.maxFinite;
+    return LocationService.distanceMetersBetween(
+      LocationService.currentUserLocation.latitude,
+      LocationService.currentUserLocation.longitude,
+      location!.displayLatitude,
+      location!.displayLongitude,
+    );
+  }
 }

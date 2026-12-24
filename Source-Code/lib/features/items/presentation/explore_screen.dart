@@ -14,6 +14,8 @@ import 'widgets/recent_activity_card.dart';
 
 enum FeedTypeFilter { all, lost, found }
 
+enum FeedSortOrder { recent, nearest }
+
 /// Mobile-first Home Dashboard featuring quick actions, search, filters,
 /// recent neighbourhood activity, and nearby lost & found posts.
 class ExploreScreen extends StatefulWidget {
@@ -41,6 +43,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String _searchQuery = '';
   FeedTypeFilter _typeFilter = FeedTypeFilter.all;
   ItemCategory _selectedCategory = ItemCategory.all;
+  FeedSortOrder _sortOrder = FeedSortOrder.recent;
 
   @override
   void dispose() {
@@ -50,7 +53,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   List<ItemReport> get _filteredItems {
     final query = _searchQuery.trim().toLowerCase();
-    return widget.items.where((item) {
+    final matched = widget.items.where((item) {
       final matchesType = switch (_typeFilter) {
         FeedTypeFilter.all => true,
         FeedTypeFilter.lost => item.type == ReportType.lost,
@@ -66,6 +69,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
           item.category.label.toLowerCase().contains(query);
       return matchesType && matchesCategory && matchesQuery;
     }).toList();
+
+    if (_sortOrder == FeedSortOrder.nearest) {
+      matched.sort(
+        (a, b) => a.distanceMetersFromUser.compareTo(b.distanceMetersFromUser),
+      );
+    }
+
+    return matched;
   }
 
   @override
@@ -267,6 +278,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     title: 'Nearby posts',
                     subtitle:
                         '${filtered.length} ${filtered.length == 1 ? 'report' : 'reports'} in your area',
+                    actionLabel: _sortOrder == FeedSortOrder.recent
+                        ? 'Sort: Nearest'
+                        : 'Sort: Recent',
+                    onAction: () {
+                      setState(() {
+                        _sortOrder = _sortOrder == FeedSortOrder.recent
+                            ? FeedSortOrder.nearest
+                            : FeedSortOrder.recent;
+                      });
+                    },
                   ),
                 ],
               ),

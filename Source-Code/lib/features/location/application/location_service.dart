@@ -105,4 +105,44 @@ abstract final class LocationService {
       privacyMode: privacyMode,
     );
   }
+
+  /// Computes great-circle distance in meters using the Haversine formula.
+  static double distanceMetersBetween(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
+    const earthRadiusMeters = 6371000.0;
+    final dLat = _toRadians(lat2 - lat1);
+    final dLng = _toRadians(lng2 - lng1);
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(_toRadians(lat1)) *
+            math.cos(_toRadians(lat2)) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+    return earthRadiusMeters * c;
+  }
+
+  static String formatDistanceFromUser(
+    NeighbourhoodLocation? location, {
+    required String fallback,
+  }) {
+    if (location == null) return fallback;
+    final meters = distanceMetersBetween(
+      currentUserLocation.latitude,
+      currentUserLocation.longitude,
+      location.displayLatitude,
+      location.displayLongitude,
+    );
+    if (meters < 100) return '< 100 m away';
+    if (meters < 1000) {
+      final rounded = ((meters / 50).round() * 50).clamp(100, 950);
+      return '$rounded m away';
+    }
+    return '${(meters / 1000).toStringAsFixed(1)} km away';
+  }
+
+  static double _toRadians(double degrees) => degrees * (math.pi / 180.0);
 }

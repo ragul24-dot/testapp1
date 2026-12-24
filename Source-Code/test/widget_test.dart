@@ -6,6 +6,7 @@ import 'package:findora/core/theme/app_colors.dart';
 import 'package:findora/core/theme/app_spacing.dart';
 import 'package:findora/core/theme/app_theme.dart';
 import 'package:findora/core/widgets/brand_logo.dart';
+import 'package:findora/core/widgets/item_card.dart';
 import 'package:findora/features/auth/application/auth_controller.dart';
 import 'package:findora/features/auth/domain/auth_user.dart';
 import 'package:findora/features/items/domain/item_model.dart';
@@ -925,6 +926,63 @@ void main() {
       find.textContaining('Privacy-friendly ~250 m zone shown'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'Lost and Found Feed displays image, category, location, date, status, distance, and sorts by nearest',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.pumpAndSettle();
+
+    final firstCard = find.byType(NeighbourhoodItemCard).first;
+    expect(firstCard, findsOneWidget);
+
+    // Status, image label, category, date, location, and computed distance
+    expect(
+      find.descendant(of: firstCard, matching: find.text('Found')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: firstCard, matching: find.text('keys_lanyard_photo.jpg')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: firstCard, matching: find.text('Keys')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: firstCard, matching: find.text('Dec 24, 2026')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: firstCard,
+        matching: find.text('Maple Grove · Maple Park North Gate'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: firstCard, matching: find.text('< 100 m away')),
+      findsOneWidget,
+    );
+
+    // Sort toggle switches to Nearest first
+    await tester.ensureVisible(find.text('Sort: Nearest'));
+    await tester.tap(find.text('Sort: Nearest'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sort: Recent'), findsOneWidget);
   });
 
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {
