@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [f0b2319] - 2026-12-24 15:21:00 IST
+
+- **Progression**: `d9a65ee` --> `0fcf824` --> `f0b2319`
+- **Old Commit Hash**: `d9a65ee` (changelog commit: `0fcf824`)
+- **New Commit Hash**: `f0b2319`
+- **Timestamp (IST)**: `2026-12-24 15:21:00 IST`
+- **Commit Message**: `feat(location): add map picker, current location, address search, draggable marker, and privacy zone display`
+
+### Progression Summary
+Added NeighbourhoodLocation and LocationService supporting current location lookup, local address/landmark search, reverse geocoding, and ~250 m coordinate rounding.
+Built InteractiveLocationMap with tap-to-place, draggable map marker, current-location snap button, and shaded ~250 m privacy zone radius.
+Created showLocationPickerSheet and integrated map selection, current location, and privacy toggle into ReportItemScreen, NeighbourhoodItemCard, and ItemDetailScreen.
+Verified 0 analyzer issues with `flutter analyze` and passed all 22 unit and widget tests in `test/widget_test.dart`.
+
+### Keylogger Report
+The newest file in setup/keylogger/Windows/logs/ remains 2026-12-24__14-12-29.log (0 B, empty) as prompts are delivered directly in the IDE chat.
+Earlier session logs were recorded against prior checkpoints.
+All committed files match the Location Features scope with no secrets or build artifacts included.
+
+---
+
 ## [d9a65ee] - 2026-12-24 15:16:00 IST
 
 - **Progression**: `25fa1d4` --> `07d3b72` --> `d9a65ee`
