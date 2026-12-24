@@ -9,15 +9,13 @@ import '../../../core/widgets/category_chip.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/item_card.dart';
 import '../../../core/widgets/section_header.dart';
+import '../domain/feed_filter.dart';
 import '../domain/item_model.dart';
+import 'widgets/advanced_filter_sheet.dart';
 import 'widgets/recent_activity_card.dart';
 
-enum FeedTypeFilter { all, lost, found }
-
-enum FeedSortOrder { recent, nearest }
-
-/// Mobile-first Home Dashboard featuring quick actions, search, filters,
-/// recent neighbourhood activity, and nearby lost & found posts.
+/// Mobile-first Home Dashboard and Lost/Found Feed with keyword search,
+/// multi-criteria filtering, recent activity, and quick report actions.
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({
     super.key,
@@ -40,10 +38,7 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreScreenState extends State<ExploreScreen> {
   final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = '';
-  FeedTypeFilter _typeFilter = FeedTypeFilter.all;
-  ItemCategory _selectedCategory = ItemCategory.all;
-  FeedSortOrder _sortOrder = FeedSortOrder.recent;
+  FeedFilter _filter = const FeedFilter();
 
   @override
   void dispose() {
@@ -51,39 +46,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
     super.dispose();
   }
 
-  List<ItemReport> get _filteredItems {
-    final query = _searchQuery.trim().toLowerCase();
-    final matched = widget.items.where((item) {
-      final matchesType = switch (_typeFilter) {
-        FeedTypeFilter.all => true,
-        FeedTypeFilter.lost => item.type == ReportType.lost,
-        FeedTypeFilter.found => item.type == ReportType.found,
-      };
-      final matchesCategory = _selectedCategory == ItemCategory.all ||
-          item.category == _selectedCategory;
-      final matchesQuery = query.isEmpty ||
-          item.title.toLowerCase().contains(query) ||
-          item.description.toLowerCase().contains(query) ||
-          item.landmark.toLowerCase().contains(query) ||
-          item.neighbourhood.toLowerCase().contains(query) ||
-          item.category.label.toLowerCase().contains(query);
-      return matchesType && matchesCategory && matchesQuery;
-    }).toList();
-
-    if (_sortOrder == FeedSortOrder.nearest) {
-      matched.sort(
-        (a, b) => a.distanceMetersFromUser.compareTo(b.distanceMetersFromUser),
-      );
-    }
-
-    return matched;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
-    final filtered = _filteredItems;
+    final filtered = _filter.apply(widget.items);
     final openLostCount = widget.items
         .where((i) => i.type == ReportType.lost && i.status == ReportStatus.open)
         .length;
@@ -93,6 +60,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final reunitedCount = widget.items
         .where((i) => i.status == ReportStatus.reunited)
         .length;
+    final advancedCount = _filter.advancedFilterCount;
 
     return ResponsiveContainer(
       child: CustomScrollView(
@@ -193,26 +161,52 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: _searchController,
-                    textInputAction: TextInputAction.search,
-                    onChanged: (value) {
-                      setState(() => _searchQuery = value);
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Search items, landmarks, or streets...',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                              tooltip: 'Clear search',
-                              icon: const Icon(Icons.close),
-                            )
-                          : null,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          textInputAction: TextInputAction.search,
+                          onChanged: (value) {
+                            setState(() {
+                              _filter = _filter.copyWith(keyword: value);
+                            });
+                          },
+                          decoration: InputDecoration(
+                            hintText: 'Search items, landmarks, or streets...',
+                            prefixIcon: const Icon(Icons.search),
+                            suffixIcon: _filter.keyword.isNotEmpty
+                                ? IconButton(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setState(() {
+                                        _filter = _filter.copyWith(keyword: '');
+                                      });
+                                    },
+                                    tooltip: 'Clear search',
+                                    icon: const Icon(Icons.close),
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      OutlinedButton.icon(
+                        onPressed: _openAdvancedFilters,
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: advancedCount > 0
+                              ? theme.colorScheme.primaryContainer
+                              : null,
+                          foregroundColor: advancedCount > 0
+                              ? theme.colorScheme.onPrimaryContainer
+                              : null,
+                        ),
+                        icon: const Icon(Icons.tune, size: 18),
+                        label: Text(
+                          advancedCount > 0 ? 'Filters ($advancedCount)' : 'Filters',
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   SegmentedButton<FeedTypeFilter>(
@@ -232,9 +226,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         icon: Icon(Icons.volunteer_activism_outlined),
                       ),
                     ],
-                    selected: <FeedTypeFilter>{_typeFilter},
+                    selected: <FeedTypeFilter>{_filter.type},
                     onSelectionChanged: (selected) {
-                      setState(() => _typeFilter = selected.first);
+                      setState(() {
+                        _filter = _filter.copyWith(type: selected.first);
+                      });
                     },
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -249,17 +245,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         final category = ItemCategory.values[index];
                         return CategoryFilterChip(
                           category: category,
-                          selected: _selectedCategory == category,
+                          selected: _filter.category == category,
                           onSelected: () {
-                            setState(() => _selectedCategory = category);
+                            setState(() {
+                              _filter = _filter.copyWith(category: category);
+                            });
                           },
                         );
                       },
                     ),
                   ),
-                  if (_searchQuery.isEmpty &&
-                      _typeFilter == FeedTypeFilter.all &&
-                      _selectedCategory == ItemCategory.all) ...[
+                  if (advancedCount > 0) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    _ActiveFilterStrip(
+                      filter: _filter,
+                      onChanged: (next) => setState(() => _filter = next),
+                    ),
+                  ],
+                  if (!_filter.hasAnyFilter) ...[
                     const SizedBox(height: AppSpacing.md),
                     SectionHeader(
                       title: 'Recent activity',
@@ -278,14 +281,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     title: 'Nearby posts',
                     subtitle:
                         '${filtered.length} ${filtered.length == 1 ? 'report' : 'reports'} in your area',
-                    actionLabel: _sortOrder == FeedSortOrder.recent
+                    actionLabel: _filter.sortOrder == FeedSortOrder.recent
                         ? 'Sort: Nearest'
                         : 'Sort: Recent',
                     onAction: () {
                       setState(() {
-                        _sortOrder = _sortOrder == FeedSortOrder.recent
-                            ? FeedSortOrder.nearest
-                            : FeedSortOrder.recent;
+                        _filter = _filter.copyWith(
+                          sortOrder: _filter.sortOrder == FeedSortOrder.recent
+                              ? FeedSortOrder.nearest
+                              : FeedSortOrder.recent,
+                        );
                       });
                     },
                   ),
@@ -306,14 +311,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   subtitle:
                       'Try clearing your search or filters, or post a new lost or found report for your neighbours.',
                   actionLabel: 'Reset search & filters',
-                  onAction: () {
-                    _searchController.clear();
-                    setState(() {
-                      _searchQuery = '';
-                      _typeFilter = FeedTypeFilter.all;
-                      _selectedCategory = ItemCategory.all;
-                    });
-                  },
+                  onAction: _resetFilters,
                 ),
               ),
             )
@@ -372,10 +370,70 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
+  Future<void> _openAdvancedFilters() async {
+    final updated = await showAdvancedFilterSheet(
+      context,
+      currentFilter: _filter,
+    );
+    if (updated != null && mounted) {
+      setState(() => _filter = updated);
+    }
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _filter = _filter.clearAll();
+    });
+  }
+
   void _openDetails(BuildContext context, ItemReport item) {
     Navigator.of(context).pushNamed(
       AppRoutes.itemDetail,
       arguments: ItemDetailArgs(item: item),
+    );
+  }
+}
+
+class _ActiveFilterStrip extends StatelessWidget {
+  const _ActiveFilterStrip({
+    required this.filter,
+    required this.onChanged,
+  });
+
+  final FeedFilter filter;
+  final ValueChanged<FeedFilter> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
+      children: [
+        if (filter.status != StatusFilter.all)
+          InputChip(
+            label: Text('Status: ${filter.status.label}'),
+            onDeleted: () => onChanged(filter.copyWith(status: StatusFilter.all)),
+          ),
+        if (filter.locationQuery.trim().isNotEmpty)
+          InputChip(
+            label: Text('Location: ${filter.locationQuery.trim()}'),
+            onDeleted: () => onChanged(filter.copyWith(locationQuery: '')),
+          ),
+        if (filter.dateRange != DateRangeFilter.anyTime)
+          InputChip(
+            label: Text('Date: ${filter.dateRange.label}'),
+            onDeleted: () =>
+                onChanged(filter.copyWith(dateRange: DateRangeFilter.anyTime)),
+          ),
+        if (filter.maxDistance != DistanceRadiusFilter.anyDistance)
+          InputChip(
+            label: Text(filter.maxDistance.label),
+            onDeleted: () => onChanged(
+              filter.copyWith(maxDistance: DistanceRadiusFilter.anyDistance),
+            ),
+          ),
+      ],
     );
   }
 }

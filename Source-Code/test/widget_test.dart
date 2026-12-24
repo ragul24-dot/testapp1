@@ -9,6 +9,8 @@ import 'package:findora/core/widgets/brand_logo.dart';
 import 'package:findora/core/widgets/item_card.dart';
 import 'package:findora/features/auth/application/auth_controller.dart';
 import 'package:findora/features/auth/domain/auth_user.dart';
+import 'package:findora/features/items/data/sample_items.dart';
+import 'package:findora/features/items/domain/feed_filter.dart';
 import 'package:findora/features/items/domain/item_model.dart';
 import 'package:findora/features/location/application/location_service.dart';
 import 'package:findora/features/location/domain/neighbourhood_location.dart';
@@ -153,6 +155,39 @@ void main() {
     expect(fuzzy.publicSummaryLabel, 'Near Maple Park North Gate (~250 m zone)');
     expect(fuzzy.formattedCoordinates, contains('±250 m'));
     expect(fuzzy.displayLatitude, closeTo(11.018, 0.0001));
+  });
+
+  test('FeedFilter filters by keyword, category, location, date, distance, type, and status', () {
+    final now = DateTime(2026, 12, 24);
+
+    final byKeyword = const FeedFilter(keyword: 'microchipped')
+        .apply(sampleNeighbourhoodItems, referenceNow: now);
+    expect(byKeyword.map((i) => i.id), ['item-102']);
+
+    final byLocation = const FeedFilter(locationQuery: 'Oakridge')
+        .apply(sampleNeighbourhoodItems, referenceNow: now);
+    expect(byLocation.map((i) => i.id), ['item-103']);
+
+    final byToday = const FeedFilter(dateRange: DateRangeFilter.today)
+        .apply(sampleNeighbourhoodItems, referenceNow: now);
+    expect(byToday.any((i) => i.id == 'item-104'), isFalse);
+    expect(byToday.any((i) => i.id == 'item-101'), isTrue);
+
+    final byLast7Days = const FeedFilter(dateRange: DateRangeFilter.last7Days)
+        .apply(sampleNeighbourhoodItems, referenceNow: now);
+    expect(byLast7Days.any((i) => i.id == 'item-104'), isTrue);
+
+    final byDistance = const FeedFilter(maxDistance: DistanceRadiusFilter.within250m)
+        .apply(sampleNeighbourhoodItems, referenceNow: now);
+    expect(byDistance.any((i) => i.id == 'item-101'), isTrue);
+    expect(byDistance.any((i) => i.id == 'item-103'), isFalse);
+
+    final byStatusAndType = const FeedFilter(
+      type: FeedTypeFilter.found,
+      status: StatusFilter.reunited,
+      category: ItemCategory.electronics,
+    ).apply(sampleNeighbourhoodItems, referenceNow: now);
+    expect(byStatusAndType.map((i) => i.id), ['item-104']);
   });
 
   test('Cards use friendly rounded corners', () {
@@ -983,6 +1018,62 @@ void main() {
     await tester.tap(find.text('Sort: Nearest'));
     await tester.pumpAndSettle();
     expect(find.text('Sort: Recent'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Advanced filters sheet filters by status, location, date, and distance',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Filters'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filter & Sort Reports'), findsOneWidget);
+
+    await tester.tap(find.text('Reunited'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Maple Grove').last);
+    await tester.tap(find.text('Maple Grove').last);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Last 7 days'));
+    await tester.tap(find.text('Last 7 days'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Apply filters'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filters (3)'), findsOneWidget);
+    expect(find.text('Status: Reunited'), findsOneWidget);
+    expect(find.text('Location: Maple Grove'), findsOneWidget);
+    expect(find.text('Date: Last 7 days'), findsOneWidget);
+
+    expect(
+      find.text('Wireless earbuds in white charging case'),
+      findsOneWidget,
+    );
+    expect(find.text('Silver keyring with green lanyard'), findsNothing);
+
+    // Clear via Filters sheet
+    await tester.tap(find.text('Filters (3)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply filters'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filters'), findsOneWidget);
   });
 
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {
