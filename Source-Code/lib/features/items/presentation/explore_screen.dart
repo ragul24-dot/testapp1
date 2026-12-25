@@ -56,18 +56,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
-    final filtered = _filter.apply(widget.items);
-    final openLostCount = widget.items
+    final publicItems =
+        widget.items.where((item) => !item.isArchived).toList();
+    final filtered = _filter.apply(publicItems);
+    final openLostCount = publicItems
         .where((i) => i.type == ReportType.lost && i.status == ReportStatus.open)
         .length;
-    final openFoundCount = widget.items
+    final openFoundCount = publicItems
         .where((i) => i.type == ReportType.found && i.status == ReportStatus.open)
         .length;
-    final reunitedCount = widget.items
+    final reunitedCount = publicItems
         .where((i) => i.status == ReportStatus.reunited)
         .length;
     final advancedCount = _filter.advancedFilterCount;
-    final matchCount = ItemMatcher.findAllMatches(widget.items).length;
+    final matchCount = ItemMatcher.findAllMatches(publicItems).length;
 
     return ResponsiveContainer(
       child: CustomScrollView(
@@ -324,7 +326,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     RecentActivityCard(
-                      items: widget.items,
+                      items: publicItems,
                       onItemTap: (item) => _openDetails(context, item),
                     ),
                   ],

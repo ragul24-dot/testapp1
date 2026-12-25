@@ -14,10 +14,13 @@ import '../../features/messaging/presentation/chat_thread_screen.dart';
 import '../../features/notifications/application/notifications_controller.dart';
 import '../../features/onboarding/application/onboarding_controller.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/profile/application/user_preferences_controller.dart';
+import '../../features/report/presentation/my_reports_screen.dart';
 import '../../features/report/presentation/report_item_screen.dart';
 import '../../features/saved/application/saved_reports_controller.dart';
 import '../../features/saved/presentation/saved_reports_screen.dart';
 import '../../features/shell/presentation/main_shell_screen.dart';
+import '../../features/verification/application/trust_controller.dart';
 import 'app_routes.dart';
 
 /// Centralized route generator for Findora onboarding, auth, and app screens.
@@ -29,11 +32,14 @@ abstract final class AppRouter {
     required MessagingController messagingController,
     required NotificationsController notificationsController,
     required SavedReportsController savedReportsController,
+    required UserPreferencesController preferencesController,
+    required TrustController trustController,
     required ThemeMode themeMode,
     required ValueChanged<ThemeMode> onThemeModeChanged,
     required List<ItemReport> items,
     required ValueChanged<ItemReport> onReportSubmitted,
     required ValueChanged<ItemReport> onItemUpdated,
+    required ValueChanged<String> onItemDeleted,
     required ValueChanged<FeedFilter> onSaveSearch,
   }) {
     final currentUserName = authController.currentUser?.displayName ?? 'You';
@@ -61,6 +67,8 @@ abstract final class AppRouter {
                 messagingController: messagingController,
                 notificationsController: notificationsController,
                 savedReportsController: savedReportsController,
+                preferencesController: preferencesController,
+                trustController: trustController,
                 themeMode: themeMode,
                 onThemeModeChanged: onThemeModeChanged,
                 items: items,
@@ -124,6 +132,7 @@ abstract final class AppRouter {
               item: args.item,
               allItems: items,
               savedReportsController: savedReportsController,
+              trustController: trustController,
               onItemUpdated: onItemUpdated,
               onStartSecureChat: (item, initialMessage) {
                 final conversation =
@@ -171,6 +180,17 @@ abstract final class AppRouter {
           builder: (_) => SavedReportsScreen(
             savedReportsController: savedReportsController,
             allItems: items,
+          ),
+        );
+
+      case AppRoutes.myReports:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => MyReportsScreen(
+            items: items,
+            currentUserName: currentUserName,
+            onItemUpdated: onItemUpdated,
+            onItemDeleted: onItemDeleted,
           ),
         );
 

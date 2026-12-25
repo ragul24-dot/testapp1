@@ -12,6 +12,8 @@ import '../../matching/application/item_matcher.dart';
 import '../../matching/presentation/widgets/match_suggestion_card.dart';
 import '../../report/domain/report_photo.dart';
 import '../../saved/application/saved_reports_controller.dart';
+import '../../verification/application/trust_controller.dart';
+import '../../verification/presentation/report_suspicious_sheet.dart';
 import '../domain/item_model.dart';
 import 'widgets/contact_reporter_sheet.dart';
 import 'widgets/report_timeline_card.dart';
@@ -24,6 +26,7 @@ class ItemDetailScreen extends StatefulWidget {
     required this.item,
     this.allItems = const [],
     this.savedReportsController,
+    this.trustController,
     this.onItemUpdated,
     this.onStartSecureChat,
   });
@@ -31,6 +34,7 @@ class ItemDetailScreen extends StatefulWidget {
   final ItemReport item;
   final List<ItemReport> allItems;
   final SavedReportsController? savedReportsController;
+  final TrustController? trustController;
   final ValueChanged<ItemReport>? onItemUpdated;
   final String Function(ItemReport item, String initialMessage)?
       onStartSecureChat;
@@ -114,6 +118,39 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (_item.isFlaggedSuspicious) ...[
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: colors.lostContainer,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(
+                        color: colors.lost.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.flag_outlined,
+                          color: colors.lost,
+                          size: AppSizes.iconSm,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            'Flagged for community review: ${_item.suspiciousReason ?? 'Suspicious activity'}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.lost,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 _buildPhotoSection(theme, colors),
                 const SizedBox(height: AppSpacing.md),
                 Row(
@@ -321,6 +358,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                               : 'Preferred contact',
                           value: contactText,
                         ),
+                        const Divider(height: AppSpacing.lg),
+                        _MetaRow(
+                          icon: Icons.verified_outlined,
+                          label: 'Community trust',
+                          value: _item.isReturnConfirmed
+                              ? 'Verified return (${_item.returnConfirmationCount})'
+                              : 'Verified neighbour · Score ${widget.trustController?.trustScore ?? 96}/100',
+                        ),
                       ],
                     ),
                   ),
@@ -400,6 +445,50 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     fullWidth: true,
                     onPressed: _confirmMarkResolved,
                   ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _item.isReturnConfirmed
+                            ? null
+                            : _confirmItemReturn,
+                        icon: Icon(
+                          _item.isReturnConfirmed
+                              ? Icons.verified
+                              : Icons.handshake_outlined,
+                          size: AppSizes.iconSm,
+                        ),
+                        label: Text(
+                          _item.isReturnConfirmed
+                              ? 'Return Confirmed'
+                              : 'Confirm Return',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _item.isFlaggedSuspicious
+                            ? null
+                            : _reportSuspiciousPost,
+                        icon: const Icon(
+                          Icons.flag_outlined,
+                          size: AppSizes.iconSm,
+                        ),
+                        label: Text(
+                          _item.isFlaggedSuspicious
+                              ? 'Flagged'
+                              : 'Report suspicious',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -579,6 +668,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (confirmed == true && mounted) {
       final updated = _item.copyWith(
         status: ReportStatus.reunited,
+        lifecycle: ReportLifecycle.returned,
         timeAgo: 'Resolved just now',
       );
       setState(() => _item = updated);
@@ -587,6 +677,66 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         SnackBar(content: Text('Marked "${updated.title}" as resolved.')),
       );
     }
+  }
+
+  Future<void> _confirmItemReturn() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm safe item return?'),
+        content: Text(
+          'Verify that "${_item.title}" was safely returned. This updates community trust indicators.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Confirm Return'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      widget.trustController?.recordReturnConfirmation(_item.id);
+      final updated = _item.copyWith(
+        status: ReportStatus.reunited,
+        lifecycle: ReportLifecycle.returned,
+        isReturnConfirmed: true,
+        returnConfirmationCount: _item.returnConfirmationCount + 1,
+        timeAgo: 'Return confirmed',
+      );
+      setState(() => _item = updated);
+      widget.onItemUpdated?.call(updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Item return confirmed! Community trust updated.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _reportSuspiciousPost() async {
+    final result = await showReportSuspiciousSheet(context, item: _item);
+    if (result == null || !mounted) return;
+
+    widget.trustController?.recordSuspiciousFlag(_item.id, result.reason);
+    final updated = _item.copyWith(
+      isFlaggedSuspicious: true,
+      suspiciousReason: result.reason.label,
+    );
+    setState(() => _item = updated);
+    widget.onItemUpdated?.call(updated);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Reported for review (${result.reason.label}). Thank you for keeping Findora safe.',
+        ),
+      ),
+    );
   }
 }
 

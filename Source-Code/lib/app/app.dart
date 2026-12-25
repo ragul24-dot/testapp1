@@ -10,10 +10,12 @@ import '../features/items/domain/item_model.dart';
 import '../features/messaging/application/messaging_controller.dart';
 import '../features/notifications/application/notifications_controller.dart';
 import '../features/onboarding/application/onboarding_controller.dart';
+import '../features/profile/application/user_preferences_controller.dart';
 import '../features/saved/application/saved_reports_controller.dart';
+import '../features/verification/application/trust_controller.dart';
 
 /// Root Findora application widget configuring themes, routing, onboarding,
-/// auth, messaging, notifications, and saved reports state.
+/// auth, messaging, notifications, saved reports, preferences, and trust state.
 class FindoraApp extends StatefulWidget {
   const FindoraApp({
     super.key,
@@ -22,6 +24,8 @@ class FindoraApp extends StatefulWidget {
     this.messagingController,
     this.notificationsController,
     this.savedReportsController,
+    this.preferencesController,
+    this.trustController,
   });
 
   final AuthController? authController;
@@ -29,6 +33,8 @@ class FindoraApp extends StatefulWidget {
   final MessagingController? messagingController;
   final NotificationsController? notificationsController;
   final SavedReportsController? savedReportsController;
+  final UserPreferencesController? preferencesController;
+  final TrustController? trustController;
 
   @override
   State<FindoraApp> createState() => _FindoraAppState();
@@ -45,6 +51,10 @@ class _FindoraAppState extends State<FindoraApp> {
   late final bool _ownsNotificationsController;
   late final SavedReportsController _savedReportsController;
   late final bool _ownsSavedReportsController;
+  late final UserPreferencesController _preferencesController;
+  late final bool _ownsPreferencesController;
+  late final TrustController _trustController;
+  late final bool _ownsTrustController;
 
   ThemeMode _themeMode = ThemeMode.system;
   final List<ItemReport> _items = List<ItemReport>.from(sampleNeighbourhoodItems);
@@ -65,6 +75,11 @@ class _FindoraAppState extends State<FindoraApp> {
     _ownsSavedReportsController = widget.savedReportsController == null;
     _savedReportsController =
         widget.savedReportsController ?? SavedReportsController();
+    _ownsPreferencesController = widget.preferencesController == null;
+    _preferencesController =
+        widget.preferencesController ?? UserPreferencesController();
+    _ownsTrustController = widget.trustController == null;
+    _trustController = widget.trustController ?? TrustController();
   }
 
   @override
@@ -74,6 +89,8 @@ class _FindoraAppState extends State<FindoraApp> {
     if (_ownsMessagingController) _messagingController.dispose();
     if (_ownsNotificationsController) _notificationsController.dispose();
     if (_ownsSavedReportsController) _savedReportsController.dispose();
+    if (_ownsPreferencesController) _preferencesController.dispose();
+    if (_ownsTrustController) _trustController.dispose();
     super.dispose();
   }
 
@@ -83,6 +100,7 @@ class _FindoraAppState extends State<FindoraApp> {
 
   void _handleReportSubmitted(ItemReport item) {
     setState(() => _items.insert(0, item));
+    _trustController.incrementHelpfulPosts();
     _notificationsController.notifyReportPublished(item, _items);
   }
 
@@ -97,6 +115,13 @@ class _FindoraAppState extends State<FindoraApp> {
     if (updated.status == ReportStatus.reunited) {
       _notificationsController.notifyReportResolved(updated);
     }
+  }
+
+  void _handleItemDeleted(String itemId) {
+    setState(() {
+      _items.removeWhere((item) => item.id == itemId);
+    });
+    _savedReportsController.removeSaved(itemId);
   }
 
   void _handleSaveSearch(FeedFilter filter) {
@@ -130,11 +155,14 @@ class _FindoraAppState extends State<FindoraApp> {
         messagingController: _messagingController,
         notificationsController: _notificationsController,
         savedReportsController: _savedReportsController,
+        preferencesController: _preferencesController,
+        trustController: _trustController,
         themeMode: _themeMode,
         onThemeModeChanged: _handleThemeChanged,
         items: _items,
         onReportSubmitted: _handleReportSubmitted,
         onItemUpdated: _handleItemUpdated,
+        onItemDeleted: _handleItemDeleted,
         onSaveSearch: _handleSaveSearch,
       ),
     );

@@ -19,8 +19,10 @@ import 'package:findora/features/matching/domain/match_suggestion.dart';
 import 'package:findora/features/messaging/application/chat_privacy_guard.dart';
 import 'package:findora/features/notifications/domain/app_notification.dart';
 import 'package:findora/features/onboarding/application/onboarding_controller.dart';
+import 'package:findora/features/profile/application/user_preferences_controller.dart';
 import 'package:findora/features/saved/application/saved_reports_controller.dart';
 import 'package:findora/features/saved/domain/saved_report_entry.dart';
+import 'package:findora/features/verification/application/trust_controller.dart';
 import 'package:findora/features/report/application/photo_processor.dart';
 
 AuthController _signedInController() {
@@ -249,6 +251,32 @@ void main() {
 
     controller.clearAll();
     expect(controller.count, 0);
+  });
+
+  test('TrustController and UserPreferencesController track verification and user settings', () {
+    final trust = TrustController();
+    final initialScore = trust.trustScore;
+    final initialReturns = trust.verifiedReturns;
+
+    trust.recordReturnConfirmation('item-101');
+    expect(trust.isReturnConfirmed('item-101'), isTrue);
+    expect(trust.verifiedReturns, initialReturns + 1);
+    expect(trust.trustScore, initialScore + 1);
+
+    trust.recordSuspiciousFlag('item-103', SuspiciousReportReason.spamOrMisleading);
+    expect(trust.isFlagged('item-103'), isTrue);
+    expect(
+      trust.flagReasonFor('item-103'),
+      SuspiciousReportReason.spamOrMisleading,
+    );
+
+    final prefs = UserPreferencesController();
+    prefs.setNeighbourhood('Cedar Lane');
+    prefs.setAlertRadiusKm(2.0);
+    prefs.setDefaultContactPreference(ContactPreference.email);
+    expect(prefs.neighbourhood, 'Cedar Lane');
+    expect(prefs.alertRadiusKm, 2.0);
+    expect(prefs.defaultContactPreference, ContactPreference.email);
   });
 
   test('Cards use friendly rounded corners', () {
@@ -1355,10 +1383,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Suggested Matches'), findsOneWidget);
-    expect(find.text('Silver keyring with green lanyard'), findsOneWidget);
+    expect(find.text('Silver keyring with green lanyard'), findsWidgets);
     expect(find.text('Silver house keys with green fabric tag'), findsOneWidget);
 
-    await tester.tap(find.text('Silver keyring with green lanyard'));
+    await tester.tap(find.text('Silver keyring with green lanyard').first);
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Possible matches'));
@@ -1425,6 +1453,158 @@ void main() {
     expect(find.text('Nothing in this folder'), findsOneWidget);
   });
 
+  testWidgets(
+      'User Profile displays reports, saved items, trust indicators, contact, location, and account settings',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Trust Indicators'), findsOneWidget);
+    expect(find.text('Trust score: 96/100'), findsOneWidget);
+    expect(find.text('My reports'), findsOneWidget);
+    expect(find.text('Saved reports'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Contact Preferences'));
+    expect(find.text('Contact Preferences'), findsOneWidget);
+    expect(find.text('Hide phone & email publicly'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Location Settings'));
+    expect(find.text('Location Settings'), findsOneWidget);
+    expect(find.text('Default ~250 m privacy zone'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Account Settings & Appearance'));
+    expect(find.text('Account Settings & Appearance'), findsOneWidget);
+    expect(find.text('Smart match alerts'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Report Management supports status updates, editing, archiving, and deletion',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('My reports'));
+    await tester.tap(find.text('My reports'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Manage My Reports'), findsOneWidget);
+    expect(find.text('Navy umbrella with wooden handle'), findsOneWidget);
+
+    // Update status to Matched
+    await tester.tap(find.text('Status').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Set Matched'));
+    await tester.pumpAndSettle();
+    expect(find.text('Matched'), findsWidgets);
+
+    // Edit report title
+    await tester.tap(find.text('Edit').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Navy folding umbrella',
+    );
+    await tester.ensureVisible(find.text('Save Changes'));
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Navy folding umbrella'), findsOneWidget);
+
+    // Archive report
+    await tester.tap(find.text('Archive').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Archived').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Navy folding umbrella'), findsOneWidget);
+
+    // Delete report
+    await tester.tap(find.text('Delete').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Navy folding umbrella'), findsNothing);
+  });
+
+  testWidgets(
+      'Community Verification supports confirming returns and reporting suspicious posts',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final trust = TrustController();
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+        trustController: trust,
+      ),
+    );
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -750));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NeighbourhoodItemCard).first,
+        matching: find.text('Silver keyring with green lanyard'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Confirm item return
+    await tester.ensureVisible(find.text('Confirm Return'));
+    await tester.tap(find.text('Confirm Return'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm Return').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Return Confirmed'), findsOneWidget);
+    expect(trust.verifiedReturns, 4);
+    expect(trust.trustScore, 97);
+
+    // Dismiss return confirmation SnackBar before tapping Report suspicious
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Report suspicious post
+    await tester.ensureVisible(find.text('Report suspicious'));
+    await tester.tap(find.text('Report suspicious'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit Report Flag'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Flagged for community review:'),
+      findsOneWidget,
+    );
+    expect(trust.flaggedCount, 1);
+  });
+
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -1441,6 +1621,7 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Dark'));
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
 

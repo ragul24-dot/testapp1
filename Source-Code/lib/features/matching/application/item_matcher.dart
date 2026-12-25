@@ -56,6 +56,7 @@ abstract final class ItemMatcher {
     int minScore = defaultMinScore,
   }) {
     if (a.type == b.type) return null;
+    if (a.isArchived || b.isArchived) return null;
     if (a.status == ReportStatus.reunited || b.status == ReportStatus.reunited) {
       return null;
     }
@@ -134,6 +135,11 @@ abstract final class ItemMatcher {
             dateScore +
             descScore)
         .clamp(0, 100);
+
+    // Require at least one item-intrinsic signal (category, keyword, or color)
+    if (categoryScore == 0 && keywordScore == 0 && colorScore == 0) {
+      return null;
+    }
 
     if (totalScore < minScore) return null;
 

@@ -19,15 +19,21 @@ class ReportItemScreen extends StatefulWidget {
   const ReportItemScreen({
     super.key,
     required this.onReportSubmitted,
+    this.editingItem,
     this.initialReportType = ReportType.lost,
     this.neighbourhood = 'Maple Grove',
     this.reporterName = 'You',
+    this.defaultContactPreference = ContactPreference.inAppChat,
+    this.defaultPrivacyMode = LocationPrivacyMode.approximateZone,
   });
 
   final ValueChanged<ItemReport> onReportSubmitted;
+  final ItemReport? editingItem;
   final ReportType initialReportType;
   final String neighbourhood;
   final String reporterName;
+  final ContactPreference defaultContactPreference;
+  final LocationPrivacyMode defaultPrivacyMode;
 
   @override
   State<ReportItemScreen> createState() => _ReportItemScreenState();
@@ -62,13 +68,39 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
   @override
   void initState() {
     super.initState();
-    _reportType = widget.initialReportType;
+    final editing = widget.editingItem;
+    if (editing != null) {
+      _reportType = editing.type;
+      _category = editing.category == ItemCategory.all
+          ? ItemCategory.other
+          : editing.category;
+      _titleController.text = editing.title;
+      _descriptionController.text = editing.description;
+      _landmarkController.text = editing.landmark;
+      _storageController.text = editing.storageDetails ?? '';
+      _contactDetailController.text = editing.contactDetail ?? '';
+      _notesController.text = editing.additionalNotes ?? '';
+      _photos.addAll(editing.photos);
+      _contactPreference = editing.contactPreference;
+      if (editing.location != null) {
+        _selectedLocation = editing.location!;
+        _hasCustomMapSelection = true;
+      }
+    } else {
+      _reportType = widget.initialReportType;
+      _contactPreference = widget.defaultContactPreference;
+      _selectedLocation = LocationService.currentUserLocation.copyWith(
+        neighbourhood: widget.neighbourhood,
+        privacyMode: widget.defaultPrivacyMode,
+      );
+    }
   }
 
   @override
   void didUpdateWidget(covariant ReportItemScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialReportType != widget.initialReportType) {
+    if (widget.editingItem == null &&
+        oldWidget.initialReportType != widget.initialReportType) {
       _reportType = widget.initialReportType;
     }
   }
@@ -106,7 +138,9 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                isLost ? 'Report a lost item' : 'Report a found item',
+                widget.editingItem != null
+                    ? 'Edit report'
+                    : (isLost ? 'Report a lost item' : 'Report a found item'),
                 style: theme.textTheme.headlineSmall,
               ),
               const SizedBox(height: AppSpacing.xxs),
@@ -416,8 +450,12 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
               ],
               const SizedBox(height: AppSpacing.lg),
               FindoraButton(
-                label: isLost ? 'Submit Lost Report' : 'Submit Found Report',
-                icon: Icons.send_outlined,
+                label: widget.editingItem != null
+                    ? 'Save Changes'
+                    : (isLost ? 'Submit Lost Report' : 'Submit Found Report'),
+                icon: widget.editingItem != null
+                    ? Icons.save_outlined
+                    : Icons.send_outlined,
                 fullWidth: true,
                 onPressed: _submit,
               ),
@@ -524,30 +562,57 @@ class _ReportItemScreenState extends State<ReportItemScreen> {
       addressLabel: _landmarkController.text.trim(),
     );
 
-    final newItem = ItemReport(
-      id: 'item-${DateTime.now().millisecondsSinceEpoch}',
-      title: _titleController.text.trim(),
-      description: _descriptionController.text.trim(),
-      type: _reportType,
-      status: ReportStatus.open,
-      category: _category,
-      neighbourhood: effectiveLocation.neighbourhood,
-      landmark: effectiveLocation.addressLabel,
-      distanceLabel: 'Just nearby',
-      timeAgo: 'Just now',
-      reporterName: widget.reporterName,
-      photoLabel: _photos.isNotEmpty ? _photos.first.fileName : null,
-      photos: List<ReportPhoto>.from(_photos),
-      eventDateLabel: _formatDate(_selectedDate),
-      eventTimeLabel: isLost ? _selectedTime.format(context) : null,
-      contactPreference: _contactPreference,
-      contactDetail: _needsContactDetail && contact.isNotEmpty ? contact : null,
-      storageDetails: !isLost && storage.isNotEmpty ? storage : null,
-      additionalNotes: isLost && notes.isNotEmpty ? notes : null,
-      location: effectiveLocation,
-    );
+    final editing = widget.editingItem;
+    final newItem = editing != null
+        ? editing.copyWith(
+            title: _titleController.text.trim(),
+            description: _descriptionController.text.trim(),
+            type: _reportType,
+            category: _category,
+            neighbourhood: effectiveLocation.neighbourhood,
+            landmark: effectiveLocation.addressLabel,
+            timeAgo: 'Edited just now',
+            photoLabel: _photos.isNotEmpty
+                ? _photos.first.fileName
+                : editing.photoLabel,
+            photos: List<ReportPhoto>.from(_photos),
+            eventDateLabel: _formatDate(_selectedDate),
+            eventTimeLabel: isLost ? _selectedTime.format(context) : null,
+            contactPreference: _contactPreference,
+            contactDetail:
+                _needsContactDetail && contact.isNotEmpty ? contact : null,
+            storageDetails: !isLost && storage.isNotEmpty ? storage : null,
+            additionalNotes: isLost && notes.isNotEmpty ? notes : null,
+            location: effectiveLocation,
+          )
+        : ItemReport(
+            id: 'item-${DateTime.now().millisecondsSinceEpoch}',
+            title: _titleController.text.trim(),
+            description: _descriptionController.text.trim(),
+            type: _reportType,
+            status: ReportStatus.open,
+            lifecycle: ReportLifecycle.active,
+            isOwnReport: true,
+            category: _category,
+            neighbourhood: effectiveLocation.neighbourhood,
+            landmark: effectiveLocation.addressLabel,
+            distanceLabel: 'Just nearby',
+            timeAgo: 'Just now',
+            reporterName: widget.reporterName,
+            photoLabel: _photos.isNotEmpty ? _photos.first.fileName : null,
+            photos: List<ReportPhoto>.from(_photos),
+            eventDateLabel: _formatDate(_selectedDate),
+            eventTimeLabel: isLost ? _selectedTime.format(context) : null,
+            contactPreference: _contactPreference,
+            contactDetail:
+                _needsContactDetail && contact.isNotEmpty ? contact : null,
+            storageDetails: !isLost && storage.isNotEmpty ? storage : null,
+            additionalNotes: isLost && notes.isNotEmpty ? notes : null,
+            location: effectiveLocation,
+          );
 
     widget.onReportSubmitted(newItem);
+    if (editing != null) return;
     _titleController.clear();
     _descriptionController.clear();
     _landmarkController.clear();

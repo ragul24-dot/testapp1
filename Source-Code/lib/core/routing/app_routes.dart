@@ -12,6 +12,7 @@ abstract final class AppRoutes {
   static const String chatThread = '/chat-thread';
   static const String matches = '/matches';
   static const String savedReports = '/saved-reports';
+  static const String myReports = '/my-reports';
 }
 
 /// Typed navigation payload for [AppRoutes.itemDetail].

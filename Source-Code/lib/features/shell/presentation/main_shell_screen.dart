@@ -12,9 +12,11 @@ import '../../items/presentation/explore_screen.dart';
 import '../../messaging/application/messaging_controller.dart';
 import '../../messaging/presentation/messages_inbox_screen.dart';
 import '../../notifications/application/notifications_controller.dart';
+import '../../profile/application/user_preferences_controller.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../report/presentation/report_item_screen.dart';
 import '../../saved/application/saved_reports_controller.dart';
+import '../../verification/application/trust_controller.dart';
 
 /// Top-level adaptive shell connecting Findora's primary mobile-first tabs.
 class MainShellScreen extends StatefulWidget {
@@ -24,6 +26,8 @@ class MainShellScreen extends StatefulWidget {
     required this.messagingController,
     required this.notificationsController,
     required this.savedReportsController,
+    required this.preferencesController,
+    required this.trustController,
     required this.themeMode,
     required this.onThemeModeChanged,
     required this.items,
@@ -35,6 +39,8 @@ class MainShellScreen extends StatefulWidget {
   final MessagingController messagingController;
   final NotificationsController notificationsController;
   final SavedReportsController savedReportsController;
+  final UserPreferencesController preferencesController;
+  final TrustController trustController;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final List<ItemReport> items;
@@ -64,7 +70,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Widget build(BuildContext context) {
     final isCompact = AppBreakpoints.isCompact(context);
     final user = widget.authController.currentUser;
-    final neighbourhood = user?.neighbourhood ?? 'Maple Grove';
     final reporterName = user?.displayName ?? 'Neighbour';
 
     return ListenableBuilder(
@@ -72,8 +77,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
         widget.messagingController,
         widget.notificationsController,
         widget.savedReportsController,
+        widget.preferencesController,
+        widget.trustController,
       ]),
       builder: (context, _) {
+        final neighbourhood = widget.preferencesController.neighbourhood;
         final destinations = [
           const AdaptiveDestination(
             label: 'Nearby',
@@ -166,6 +174,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 initialReportType: _reportInitialType,
                 neighbourhood: neighbourhood,
                 reporterName: reporterName,
+                defaultContactPreference:
+                    widget.preferencesController.defaultContactPreference,
+                defaultPrivacyMode:
+                    widget.preferencesController.defaultPrivacyMode,
                 onReportSubmitted: (item) {
                   widget.onReportSubmitted(item);
                   _selectTab(0);
@@ -198,6 +210,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
               ProfileScreen(
                 authController: widget.authController,
                 savedReportsController: widget.savedReportsController,
+                preferencesController: widget.preferencesController,
+                trustController: widget.trustController,
+                items: widget.items,
                 themeMode: widget.themeMode,
                 onThemeModeChanged: widget.onThemeModeChanged,
               ),

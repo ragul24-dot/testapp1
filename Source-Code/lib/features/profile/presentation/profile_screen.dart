@@ -9,22 +9,41 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_user.dart';
+import '../../items/domain/item_model.dart';
+import '../../location/domain/neighbourhood_location.dart';
 import '../../saved/application/saved_reports_controller.dart';
+import '../../verification/application/trust_controller.dart';
+import '../application/user_preferences_controller.dart';
 
-/// Neighbour profile, saved reports link, appearance settings, and account logout screen.
+/// User Profile page displaying user's reports, saved items, contact preferences,
+/// location settings, community trust indicators, and account settings.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
     required this.authController,
     required this.savedReportsController,
+    required this.preferencesController,
+    required this.trustController,
+    required this.items,
     required this.themeMode,
     required this.onThemeModeChanged,
   });
 
   final AuthController authController;
   final SavedReportsController savedReportsController;
+  final UserPreferencesController preferencesController;
+  final TrustController trustController;
+  final List<ItemReport> items;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+
+  static const List<String> _neighbourhoodOptions = [
+    'Maple Grove',
+    'Cedar Lane',
+    'Oakridge',
+  ];
+
+  static const List<double> _radiusOptions = [0.5, 1.0, 2.0, 5.0];
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +51,24 @@ class ProfileScreen extends StatelessWidget {
     final colors = AppColors.of(context);
 
     return ListenableBuilder(
-      listenable: authController,
+      listenable: Listenable.merge([
+        authController,
+        savedReportsController,
+        preferencesController,
+        trustController,
+      ]),
       builder: (context, _) {
         final user = authController.currentUser;
+        final currentUserName = user?.displayName ?? 'Neighbour';
+        final ownReports = items
+            .where(
+              (item) =>
+                  item.isOwnReport || item.reporterName == currentUserName,
+            )
+            .toList();
+        final activeOwnCount =
+            ownReports.where((i) => !i.isArchived).length;
+        final savedCount = savedReportsController.count;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -49,7 +83,11 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 if (user != null)
-                  _SignedInProfileCard(user: user)
+                  _SignedInProfileCard(
+                    user: user,
+                    neighbourhood: preferencesController.neighbourhood,
+                    radiusKm: preferencesController.alertRadiusKm,
+                  )
                 else
                   Card(
                     child: Padding(
@@ -81,8 +119,193 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 const SizedBox(height: AppSpacing.lg),
                 const SectionHeader(
-                  title: 'Appearance',
-                  subtitle: 'Preview Findora light and dark Material 3 themes.',
+                  title: 'Trust Indicators',
+                  subtitle: 'Community verification and safe return reputation.',
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _TrustIndicatorsCard(
+                  trustController: trustController,
+                  theme: theme,
+                  colors: colors,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                const SectionHeader(
+                  title: 'My Reports & Saved Items',
+                  subtitle: 'Manage your posts or organize bookmarked reports.',
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(
+                          Icons.assignment_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
+                        title: const Text('My reports'),
+                        subtitle: Text(
+                          '$activeOwnCount active · ${ownReports.length} total',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).pushNamed(AppRoutes.myReports);
+                        },
+                      ),
+                      Divider(height: 1, color: colors.borderSubtle),
+                      ListTile(
+                        leading: Icon(
+                          Icons.bookmarks_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
+                        title: const Text('Saved reports'),
+                        subtitle: Text(
+                          '$savedCount bookmarked ${savedCount == 1 ? 'item' : 'items'}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).pushNamed(
+                            AppRoutes.savedReports,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                const SectionHeader(
+                  title: 'Contact Preferences',
+                  subtitle: 'Choose how neighbours reach you safely.',
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Preferred method',
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: ContactPreference.values.map((pref) {
+                            return ChoiceChip(
+                              avatar: Icon(pref.icon, size: 16),
+                              label: Text(pref.label),
+                              selected:
+                                  preferencesController.defaultContactPreference ==
+                                      pref,
+                              onSelected: (_) {
+                                preferencesController
+                                    .setDefaultContactPreference(pref);
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        const Divider(height: AppSpacing.lg),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: preferencesController.hidePrivateContactDetails,
+                          onChanged:
+                              preferencesController.setHidePrivateContactDetails,
+                          title: const Text('Hide phone & email publicly'),
+                          subtitle: const Text(
+                            'Route first contact through secure Findora chat',
+                          ),
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: preferencesController.allowNeighbourMessages,
+                          onChanged:
+                              preferencesController.setAllowNeighbourMessages,
+                          title: const Text('Allow neighbour messages'),
+                          subtitle: const Text(
+                            'Receive in-app inquiries on open reports',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                const SectionHeader(
+                  title: 'Location Settings',
+                  subtitle: 'Control your neighbourhood circle and privacy zone.',
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Home neighbourhood',
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: _neighbourhoodOptions.map((area) {
+                            return ChoiceChip(
+                              label: Text(area),
+                              selected:
+                                  preferencesController.neighbourhood == area,
+                              onSelected: (_) {
+                                preferencesController.setNeighbourhood(area);
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          'Alert radius',
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: _radiusOptions.map((radius) {
+                            return ChoiceChip(
+                              label: Text('${radius.toStringAsFixed(1)} km'),
+                              selected:
+                                  preferencesController.alertRadiusKm == radius,
+                              onSelected: (_) {
+                                preferencesController.setAlertRadiusKm(radius);
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        const Divider(height: AppSpacing.lg),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: preferencesController.defaultPrivacyMode ==
+                              LocationPrivacyMode.approximateZone,
+                          onChanged: (approx) {
+                            preferencesController.setDefaultPrivacyMode(
+                              approx
+                                  ? LocationPrivacyMode.approximateZone
+                                  : LocationPrivacyMode.exactLandmark,
+                            );
+                          },
+                          title: const Text('Default ~250 m privacy zone'),
+                          subtitle: const Text(
+                            'Blur exact coordinates on new reports',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                const SectionHeader(
+                  title: 'Account Settings & Appearance',
+                  subtitle: 'Theme, alert preferences, and onboarding guide.',
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 SizedBox(
@@ -111,49 +334,41 @@ class ProfileScreen extends StatelessWidget {
                     },
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                const SectionHeader(
-                  title: 'Saved & Guide',
-                  subtitle: 'Organize bookmarked items or review the app tour.',
-                ),
                 const SizedBox(height: AppSpacing.sm),
-                ListenableBuilder(
-                  listenable: savedReportsController,
-                  builder: (context, _) {
-                    final count = savedReportsController.count;
-                    return Card(
-                      child: ListTile(
+                Card(
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        value: preferencesController.matchAlertsEnabled,
+                        onChanged: preferencesController.setMatchAlertsEnabled,
+                        title: const Text('Smart match alerts'),
+                        subtitle: const Text(
+                          'Notify when Lost & Found items match closely',
+                        ),
+                      ),
+                      Divider(height: 1, color: colors.borderSubtle),
+                      SwitchListTile(
+                        value: preferencesController.emailDigestEnabled,
+                        onChanged: preferencesController.setEmailDigestEnabled,
+                        title: const Text('Weekly neighbourhood summary'),
+                        subtitle: const Text(
+                          'Email digest of nearby found items & reunions',
+                        ),
+                      ),
+                      Divider(height: 1, color: colors.borderSubtle),
+                      ListTile(
                         leading: Icon(
-                          Icons.bookmarks_outlined,
+                          Icons.auto_stories_outlined,
                           color: theme.colorScheme.primary,
                         ),
-                        title: const Text('Saved reports'),
-                        subtitle: Text(
-                          '$count bookmarked ${count == 1 ? 'item' : 'items'}',
-                        ),
+                        title: const Text('How Findora works'),
+                        subtitle: const Text('Replay the 4-step neighbourhood tour'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () {
-                          Navigator.of(context).pushNamed(
-                            AppRoutes.savedReports,
-                          );
+                          Navigator.of(context).pushNamed(AppRoutes.onboarding);
                         },
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Card(
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.auto_stories_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                    title: const Text('How Findora works'),
-                    subtitle: const Text('Replay the 4-step neighbourhood tour'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.of(context).pushNamed(AppRoutes.onboarding);
-                    },
+                    ],
                   ),
                 ),
                 if (user != null) ...[
@@ -171,6 +386,7 @@ class ProfileScreen extends StatelessWidget {
                     onPressed: () => _confirmLogout(context),
                   ),
                 ],
+                const SizedBox(height: AppSpacing.xl),
               ],
             ),
           ),
@@ -206,10 +422,105 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
+class _TrustIndicatorsCard extends StatelessWidget {
+  const _TrustIndicatorsCard({
+    required this.trustController,
+    required this.theme,
+    required this.colors,
+  });
+
+  final TrustController trustController;
+  final ThemeData theme;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: colors.foundContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Icon(
+                    Icons.verified_user_outlined,
+                    color: colors.found,
+                    size: AppSizes.iconMd,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Trust score: ${trustController.trustScore}/100',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        '${trustController.verifiedReturns} verified returns · ${trustController.helpfulPosts} helpful reports',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: trustController.badges.map((badge) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.trustTint,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.verified_outlined,
+                        size: 14,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(badge, style: theme.textTheme.labelSmall),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SignedInProfileCard extends StatelessWidget {
-  const _SignedInProfileCard({required this.user});
+  const _SignedInProfileCard({
+    required this.user,
+    required this.neighbourhood,
+    required this.radiusKm,
+  });
 
   final AuthUser user;
+  final String neighbourhood;
+  final double radiusKm;
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +573,7 @@ class _SignedInProfileCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                         child: Text(
-                          '${user.neighbourhood} · 1 km',
+                          '$neighbourhood · ${radiusKm.toStringAsFixed(1)} km',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.primary,
                           ),

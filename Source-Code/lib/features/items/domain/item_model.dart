@@ -7,8 +7,28 @@ import '../../report/domain/report_photo.dart';
 /// Whether a neighbourhood post is reporting a missing or discovered item.
 enum ReportType { lost, found }
 
-/// Resolution lifecycle for a neighbourhood item report.
+/// Public card badge status for feed filtering and resolution display.
 enum ReportStatus { open, reunited }
+
+/// Granular lifecycle statuses managed by the report owner.
+enum ReportLifecycle {
+  active('Active', Icons.radio_button_checked),
+  matched('Matched', Icons.auto_awesome_outlined),
+  returned('Returned', Icons.verified_outlined),
+  closed('Closed', Icons.lock_outline);
+
+  const ReportLifecycle(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+
+  ReportStatus get publicStatus => switch (this) {
+        ReportLifecycle.active || ReportLifecycle.matched => ReportStatus.open,
+        ReportLifecycle.returned ||
+        ReportLifecycle.closed =>
+          ReportStatus.reunited,
+      };
+}
 
 /// Preferred method for neighbours to reach the reporter.
 enum ContactPreference {
@@ -72,6 +92,13 @@ class ItemReport {
     required this.distanceLabel,
     required this.timeAgo,
     required this.reporterName,
+    this.lifecycle = ReportLifecycle.active,
+    this.isArchived = false,
+    this.isOwnReport = false,
+    this.isReturnConfirmed = false,
+    this.returnConfirmationCount = 0,
+    this.isFlaggedSuspicious = false,
+    this.suspiciousReason,
     this.photoLabel,
     this.photos = const [],
     this.eventDateLabel,
@@ -94,6 +121,13 @@ class ItemReport {
   final String distanceLabel;
   final String timeAgo;
   final String reporterName;
+  final ReportLifecycle lifecycle;
+  final bool isArchived;
+  final bool isOwnReport;
+  final bool isReturnConfirmed;
+  final int returnConfirmationCount;
+  final bool isFlaggedSuspicious;
+  final String? suspiciousReason;
   final String? photoLabel;
   final List<ReportPhoto> photos;
   final String? eventDateLabel;
@@ -103,6 +137,15 @@ class ItemReport {
   final String? storageDetails;
   final String? additionalNotes;
   final NeighbourhoodLocation? location;
+
+  ReportLifecycle get effectiveLifecycle {
+    if (status == ReportStatus.reunited &&
+        (lifecycle == ReportLifecycle.active ||
+            lifecycle == ReportLifecycle.matched)) {
+      return ReportLifecycle.returned;
+    }
+    return lifecycle;
+  }
 
   String? get primaryPhotoLabel =>
       photos.isNotEmpty ? photos.first.fileName : photoLabel;
@@ -131,6 +174,7 @@ class ItemReport {
       ?eventDateLabel,
       ?eventTimeLabel,
     ].join(' · ');
+    final resolvedLifecycle = effectiveLifecycle;
 
     return [
       ReportTimelineEvent(
@@ -153,11 +197,27 @@ class ItemReport {
         icon: Icons.groups_outlined,
         isCompleted: true,
       ),
-      if (status == ReportStatus.reunited)
+      if (resolvedLifecycle == ReportLifecycle.matched)
         const ReportTimelineEvent(
-          title: 'Marked as resolved · Reunited',
-          subtitle: 'Confirmed safe return with the community',
-          timestampLabel: 'Resolved',
+          title: 'Potential match identified',
+          subtitle: 'Owner and finder are verifying item details',
+          timestampLabel: 'Matched',
+          icon: Icons.auto_awesome_outlined,
+          isCompleted: true,
+        ),
+      if (status == ReportStatus.reunited ||
+          resolvedLifecycle == ReportLifecycle.returned ||
+          resolvedLifecycle == ReportLifecycle.closed)
+        ReportTimelineEvent(
+          title: resolvedLifecycle == ReportLifecycle.closed
+              ? 'Report closed'
+              : 'Marked as resolved · Reunited',
+          subtitle: isReturnConfirmed
+              ? 'Community-verified return ($returnConfirmationCount confirmation${returnConfirmationCount == 1 ? '' : 's'})'
+              : 'Confirmed safe return with the community',
+          timestampLabel: resolvedLifecycle == ReportLifecycle.closed
+              ? 'Closed'
+              : 'Resolved',
           icon: Icons.verified_outlined,
           isCompleted: true,
         )
@@ -173,30 +233,60 @@ class ItemReport {
   }
 
   ItemReport copyWith({
+    String? title,
+    String? description,
+    ReportType? type,
     ReportStatus? status,
+    ItemCategory? category,
+    String? neighbourhood,
+    String? landmark,
     String? timeAgo,
+    ReportLifecycle? lifecycle,
+    bool? isArchived,
+    bool? isOwnReport,
+    bool? isReturnConfirmed,
+    int? returnConfirmationCount,
+    bool? isFlaggedSuspicious,
+    String? suspiciousReason,
+    String? photoLabel,
+    List<ReportPhoto>? photos,
+    String? eventDateLabel,
+    String? eventTimeLabel,
+    ContactPreference? contactPreference,
+    String? contactDetail,
+    String? storageDetails,
+    String? additionalNotes,
+    NeighbourhoodLocation? location,
   }) {
     return ItemReport(
       id: id,
-      title: title,
-      description: description,
-      type: type,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      type: type ?? this.type,
       status: status ?? this.status,
-      category: category,
-      neighbourhood: neighbourhood,
-      landmark: landmark,
+      category: category ?? this.category,
+      neighbourhood: neighbourhood ?? this.neighbourhood,
+      landmark: landmark ?? this.landmark,
       distanceLabel: distanceLabel,
       timeAgo: timeAgo ?? this.timeAgo,
       reporterName: reporterName,
-      photoLabel: photoLabel,
-      photos: photos,
-      eventDateLabel: eventDateLabel,
-      eventTimeLabel: eventTimeLabel,
-      contactPreference: contactPreference,
-      contactDetail: contactDetail,
-      storageDetails: storageDetails,
-      additionalNotes: additionalNotes,
-      location: location,
+      lifecycle: lifecycle ?? this.lifecycle,
+      isArchived: isArchived ?? this.isArchived,
+      isOwnReport: isOwnReport ?? this.isOwnReport,
+      isReturnConfirmed: isReturnConfirmed ?? this.isReturnConfirmed,
+      returnConfirmationCount:
+          returnConfirmationCount ?? this.returnConfirmationCount,
+      isFlaggedSuspicious: isFlaggedSuspicious ?? this.isFlaggedSuspicious,
+      suspiciousReason: suspiciousReason ?? this.suspiciousReason,
+      photoLabel: photoLabel ?? this.photoLabel,
+      photos: photos ?? this.photos,
+      eventDateLabel: eventDateLabel ?? this.eventDateLabel,
+      eventTimeLabel: eventTimeLabel ?? this.eventTimeLabel,
+      contactPreference: contactPreference ?? this.contactPreference,
+      contactDetail: contactDetail ?? this.contactDetail,
+      storageDetails: storageDetails ?? this.storageDetails,
+      additionalNotes: additionalNotes ?? this.additionalNotes,
+      location: location ?? this.location,
     );
   }
 }
