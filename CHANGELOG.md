@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [dffb47c] - 2026-12-25 20:50:00 IST
+
+- **Progression**: `c0cceb7` --> `adcea68` --> `dffb47c`
+- **Old Commit Hash**: `c0cceb7` (changelog commit: `adcea68`)
+- **New Commit Hash**: `dffb47c`
+- **Timestamp (IST)**: `2026-12-25 20:50:00 IST`
+- **Commit Message**: `feat(saved): add bookmarking, folder organization, and Saved Reports page`
+
+### Progression Summary
+Added SavedReportEntry, SavedFolder, and SavedReportsController for bookmarking, moving items between folders, and removing saved items.
+Built SavedReportsScreen with folder filter chips, status filtering, Recent/Nearest sorting, move-folder menu, Undo removal, and Clear all confirmation.
+Integrated bookmark toggles across NeighbourhoodItemCard, ExploreScreen, ItemDetailScreen, MainShellScreen AppBar, and ProfileScreen.
+Verified 0 analyzer issues and passed all 33 unit and widget tests in `test/widget_test.dart`.
+
+### Keylogger Report
+The newest file in setup/keylogger/Windows/logs/ remains 2026-12-24__14-12-29.log (0 B, empty) while prompts continue directly in the IDE chat.
+Earlier session logs were recorded against prior checkpoints.
+All committed files match the Save Reports requirements with no secrets or build artifacts included.
+
+---
+
 ## [c0cceb7] - 2026-12-24 16:02:00 IST
 
 - **Progression**: `9de4ad5` --> `32cbdc2` --> `c0cceb7`
