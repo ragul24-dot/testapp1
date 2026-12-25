@@ -12,6 +12,8 @@ import '../../features/matching/presentation/matches_screen.dart';
 import '../../features/messaging/application/messaging_controller.dart';
 import '../../features/messaging/presentation/chat_thread_screen.dart';
 import '../../features/notifications/application/notifications_controller.dart';
+import '../../features/admin/application/admin_controller.dart';
+import '../../features/admin/presentation/admin_dashboard_screen.dart';
 import '../../features/onboarding/application/onboarding_controller.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/profile/application/user_preferences_controller.dart';
@@ -34,6 +36,7 @@ abstract final class AppRouter {
     required SavedReportsController savedReportsController,
     required UserPreferencesController preferencesController,
     required TrustController trustController,
+    required AdminController adminController,
     required ThemeMode themeMode,
     required ValueChanged<ThemeMode> onThemeModeChanged,
     required List<ItemReport> items,
@@ -189,6 +192,17 @@ abstract final class AppRouter {
           builder: (_) => MyReportsScreen(
             items: items,
             currentUserName: currentUserName,
+            onItemUpdated: onItemUpdated,
+            onItemDeleted: onItemDeleted,
+          ),
+        );
+
+      case AppRoutes.adminDashboard:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => AdminDashboardScreen(
+            adminController: adminController,
+            items: items,
             onItemUpdated: onItemUpdated,
             onItemDeleted: onItemDeleted,
           ),

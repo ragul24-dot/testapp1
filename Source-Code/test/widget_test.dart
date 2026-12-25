@@ -7,6 +7,8 @@ import 'package:findora/core/theme/app_spacing.dart';
 import 'package:findora/core/theme/app_theme.dart';
 import 'package:findora/core/widgets/brand_logo.dart';
 import 'package:findora/core/widgets/item_card.dart';
+import 'package:findora/features/admin/application/admin_controller.dart';
+import 'package:findora/features/admin/domain/admin_models.dart';
 import 'package:findora/features/auth/application/auth_controller.dart';
 import 'package:findora/features/auth/domain/auth_user.dart';
 import 'package:findora/features/items/data/sample_items.dart';
@@ -1627,5 +1629,187 @@ void main() {
 
     final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(materialApp.themeMode, ThemeMode.dark);
+  });
+
+  test('AdminController manages users, categories, locations, and activity', () {
+    final admin = AdminController();
+    final initialUsers = admin.users.length;
+    final initialCategories = admin.categories.length;
+    final initialLocations = admin.locations.length;
+    final initialActivity = admin.activityLog.length;
+
+    expect(initialUsers, greaterThanOrEqualTo(4));
+
+    admin.setUserStatus('u-3', AdminUserStatus.verified);
+    expect(
+      admin.users.firstWhere((u) => u.id == 'u-3').status,
+      AdminUserStatus.verified,
+    );
+
+    admin.setUserStatus('u-3', AdminUserStatus.suspended);
+    expect(
+      admin.users.firstWhere((u) => u.id == 'u-3').status,
+      AdminUserStatus.suspended,
+    );
+
+    admin.addCategory('Bicycles');
+    expect(admin.categories.length, initialCategories + 1);
+    final addedCat = admin.categories.last;
+    expect(addedCat.name, 'Bicycles');
+    expect(addedCat.enabled, isTrue);
+
+    admin.toggleCategory(addedCat.id);
+    expect(
+      admin.categories.firstWhere((c) => c.id == addedCat.id).enabled,
+      isFalse,
+    );
+
+    admin.addLocation('Riverside Park', radiusKm: 1.5);
+    expect(admin.locations.length, initialLocations + 1);
+    final addedLoc = admin.locations.last;
+    expect(addedLoc.name, 'Riverside Park');
+    expect(addedLoc.active, isTrue);
+
+    admin.toggleLocation(addedLoc.id);
+    expect(
+      admin.locations.firstWhere((l) => l.id == addedLoc.id).active,
+      isFalse,
+    );
+
+    expect(admin.activityLog.length, initialActivity + 6);
+  });
+
+  testWidgets('Admin Dashboard manages users, reports, categories, locations, and activity', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Admin Dashboard'));
+    await tester.tap(find.text('Admin Dashboard'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Community Overview'), findsOneWidget);
+
+    // Switch to Users tab and verify Karthik M.
+    await tester.tap(find.text('Users').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Manage Users'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Verify').first);
+    await tester.tap(find.text('Verify').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Verify'), findsNothing);
+
+    // Switch to Reports tab, archive and delete first report.
+    await tester.tap(find.text('Reports').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Manage Reports'), findsOneWidget);
+    await tester.ensureVisible(find.text('Archive').first);
+    await tester.tap(find.text('Archive').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Restore'), findsAtLeastNWidgets(1));
+
+    final initialReportTitle = sampleNeighbourhoodItems.first.title;
+    await tester.ensureVisible(find.text('Delete').first);
+    await tester.tap(find.text('Delete').first);
+    await tester.pumpAndSettle();
+    expect(find.text(initialReportTitle), findsNothing);
+
+    // Switch to Categories tab and add a custom category.
+    await tester.tap(find.text('Categories').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add category'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Bicycles');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Bicycles'),
+      150,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Bicycles'), findsOneWidget);
+
+    // Switch to Locations tab and add a new zone.
+    await tester.tap(find.text('Locations').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add zone'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Riverside Park');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Riverside Park'),
+      150,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Riverside Park'), findsOneWidget);
+
+    // Switch to Activity tab and verify logged actions appear.
+    await tester.tap(find.text('Activity').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Community Activity'), findsOneWidget);
+    expect(find.text('Category added: Bicycles'), findsOneWidget);
+    expect(find.text('Neighbourhood added: Riverside Park'), findsOneWidget);
+  });
+
+  testWidgets('Admin Dashboard reviews and dismisses or removes flagged content', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    // Flag the first item from its details page.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -750));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NeighbourhoodItemCard).first,
+        matching: find.text(sampleNeighbourhoodItems.first.title),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Report suspicious'));
+    await tester.tap(find.text('Report suspicious'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit Report Flag'));
+    await tester.pumpAndSettle();
+
+    // Navigate back to Profile -> Admin Dashboard -> Flagged tab.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Admin Dashboard'));
+    await tester.tap(find.text('Admin Dashboard'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Flagged (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text(sampleNeighbourhoodItems.first.title), findsOneWidget);
+    expect(find.textContaining('Flag reason:'), findsOneWidget);
+
+    await tester.tap(find.text('Dismiss flag'));
+    await tester.pumpAndSettle();
+    expect(find.text('No flagged content'), findsOneWidget);
   });
 }

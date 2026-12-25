@@ -368,6 +368,22 @@ class ProfileScreen extends StatelessWidget {
                           Navigator.of(context).pushNamed(AppRoutes.onboarding);
                         },
                       ),
+                      Divider(height: 1, color: colors.borderSubtle),
+                      ListTile(
+                        leading: Icon(
+                          Icons.admin_panel_settings_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
+                        title: const Text('Admin Dashboard'),
+                        subtitle: const Text(
+                          'Manage users, reports, flags, categories, and zones',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context)
+                              .pushNamed(AppRoutes.adminDashboard);
+                        },
+                      ),
                     ],
                   ),
                 ),

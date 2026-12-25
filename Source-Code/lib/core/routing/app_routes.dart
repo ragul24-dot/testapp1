@@ -13,6 +13,7 @@ abstract final class AppRoutes {
   static const String matches = '/matches';
   static const String savedReports = '/saved-reports';
   static const String myReports = '/my-reports';
+  static const String adminDashboard = '/admin-dashboard';
 }
 
 /// Typed navigation payload for [AppRoutes.itemDetail].

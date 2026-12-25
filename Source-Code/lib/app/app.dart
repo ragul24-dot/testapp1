@@ -10,6 +10,7 @@ import '../features/items/domain/item_model.dart';
 import '../features/messaging/application/messaging_controller.dart';
 import '../features/notifications/application/notifications_controller.dart';
 import '../features/onboarding/application/onboarding_controller.dart';
+import '../features/admin/application/admin_controller.dart';
 import '../features/profile/application/user_preferences_controller.dart';
 import '../features/saved/application/saved_reports_controller.dart';
 import '../features/verification/application/trust_controller.dart';
@@ -26,6 +27,7 @@ class FindoraApp extends StatefulWidget {
     this.savedReportsController,
     this.preferencesController,
     this.trustController,
+    this.adminController,
   });
 
   final AuthController? authController;
@@ -35,6 +37,7 @@ class FindoraApp extends StatefulWidget {
   final SavedReportsController? savedReportsController;
   final UserPreferencesController? preferencesController;
   final TrustController? trustController;
+  final AdminController? adminController;
 
   @override
   State<FindoraApp> createState() => _FindoraAppState();
@@ -55,6 +58,8 @@ class _FindoraAppState extends State<FindoraApp> {
   late final bool _ownsPreferencesController;
   late final TrustController _trustController;
   late final bool _ownsTrustController;
+  late final AdminController _adminController;
+  late final bool _ownsAdminController;
 
   ThemeMode _themeMode = ThemeMode.system;
   final List<ItemReport> _items = List<ItemReport>.from(sampleNeighbourhoodItems);
@@ -80,6 +85,8 @@ class _FindoraAppState extends State<FindoraApp> {
         widget.preferencesController ?? UserPreferencesController();
     _ownsTrustController = widget.trustController == null;
     _trustController = widget.trustController ?? TrustController();
+    _ownsAdminController = widget.adminController == null;
+    _adminController = widget.adminController ?? AdminController();
   }
 
   @override
@@ -91,6 +98,7 @@ class _FindoraAppState extends State<FindoraApp> {
     if (_ownsSavedReportsController) _savedReportsController.dispose();
     if (_ownsPreferencesController) _preferencesController.dispose();
     if (_ownsTrustController) _trustController.dispose();
+    if (_ownsAdminController) _adminController.dispose();
     super.dispose();
   }
 
@@ -157,6 +165,7 @@ class _FindoraAppState extends State<FindoraApp> {
         savedReportsController: _savedReportsController,
         preferencesController: _preferencesController,
         trustController: _trustController,
+        adminController: _adminController,
         themeMode: _themeMode,
         onThemeModeChanged: _handleThemeChanged,
         items: _items,
