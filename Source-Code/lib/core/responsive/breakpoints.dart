@@ -25,6 +25,14 @@ abstract final class AppBreakpoints {
   static bool isCompact(BuildContext context) =>
       of(context) == ScreenSize.compact;
 
+  static bool isMedium(BuildContext context) =>
+      of(context) == ScreenSize.medium;
+
+  static bool isExpanded(BuildContext context) =>
+      of(context) == ScreenSize.expanded;
+
+  static bool useTwoColumnDetail(double width) => width >= mediumMax;
+
   static int gridColumns(double width) {
     if (width < compactMax) return 1;
     if (width < mediumMax) return 2;

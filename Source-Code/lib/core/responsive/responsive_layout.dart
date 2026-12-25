@@ -103,28 +103,33 @@ class ResponsiveScaffold extends StatelessWidget {
         appBar: appBar,
         body: SafeArea(child: body),
         floatingActionButton: floatingActionButton,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: onDestinationSelected,
-          destinations: destinations
-              .map(
-                (item) => NavigationDestination(
-                  icon: item.badgeCount > 0
-                      ? Badge.count(
-                          count: item.badgeCount,
-                          child: Icon(item.icon),
-                        )
-                      : Icon(item.icon),
-                  selectedIcon: item.badgeCount > 0
-                      ? Badge.count(
-                          count: item.badgeCount,
-                          child: Icon(item.selectedIcon),
-                        )
-                      : Icon(item.selectedIcon),
-                  label: item.label,
-                ),
-              )
-              .toList(),
+        bottomNavigationBar: Semantics(
+          container: true,
+          label: 'Primary navigation',
+          child: NavigationBar(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: onDestinationSelected,
+            destinations: destinations
+                .map(
+                  (item) => NavigationDestination(
+                    tooltip: item.label,
+                    icon: item.badgeCount > 0
+                        ? Badge.count(
+                            count: item.badgeCount,
+                            child: Icon(item.icon),
+                          )
+                        : Icon(item.icon),
+                    selectedIcon: item.badgeCount > 0
+                        ? Badge.count(
+                            count: item.badgeCount,
+                            child: Icon(item.selectedIcon),
+                          )
+                        : Icon(item.selectedIcon),
+                    label: item.label,
+                  ),
+                )
+                .toList(),
+          ),
         ),
       );
     }
@@ -135,32 +140,38 @@ class ResponsiveScaffold extends StatelessWidget {
       body: SafeArea(
         child: Row(
           children: [
-            NavigationRail(
-              selectedIndex: selectedIndex,
-              onDestinationSelected: onDestinationSelected,
-              extended: screenSize == ScreenSize.expanded,
-              labelType: screenSize == ScreenSize.expanded
-                  ? NavigationRailLabelType.none
-                  : NavigationRailLabelType.all,
-              destinations: destinations
-                  .map(
-                    (item) => NavigationRailDestination(
-                      icon: item.badgeCount > 0
-                          ? Badge.count(
-                              count: item.badgeCount,
-                              child: Icon(item.icon),
-                            )
-                          : Icon(item.icon),
-                      selectedIcon: item.badgeCount > 0
-                          ? Badge.count(
-                              count: item.badgeCount,
-                              child: Icon(item.selectedIcon),
-                            )
-                          : Icon(item.selectedIcon),
-                      label: Text(item.label),
-                    ),
-                  )
-                  .toList(),
+            Semantics(
+              container: true,
+              label: 'Primary navigation',
+              child: NavigationRail(
+                selectedIndex: selectedIndex,
+                onDestinationSelected: onDestinationSelected,
+                extended: screenSize == ScreenSize.expanded,
+                minWidth: 72,
+                minExtendedWidth: 216,
+                labelType: screenSize == ScreenSize.expanded
+                    ? NavigationRailLabelType.none
+                    : NavigationRailLabelType.all,
+                destinations: destinations
+                    .map(
+                      (item) => NavigationRailDestination(
+                        icon: item.badgeCount > 0
+                            ? Badge.count(
+                                count: item.badgeCount,
+                                child: Icon(item.icon),
+                              )
+                            : Icon(item.icon),
+                        selectedIcon: item.badgeCount > 0
+                            ? Badge.count(
+                                count: item.badgeCount,
+                                child: Icon(item.selectedIcon),
+                              )
+                            : Icon(item.selectedIcon),
+                        label: Text(item.label),
+                      ),
+                    )
+                    .toList(),
+              ),
             ),
             VerticalDivider(width: 1, thickness: 1, color: colors.borderSubtle),
             Expanded(child: body),

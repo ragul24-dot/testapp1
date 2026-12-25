@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config/app_config.dart';
 import '../core/routing/app_router.dart';
 import '../core/routing/app_routes.dart';
 import '../core/theme/app_theme.dart';
@@ -20,6 +21,7 @@ import '../features/verification/application/trust_controller.dart';
 class FindoraApp extends StatefulWidget {
   const FindoraApp({
     super.key,
+    this.config = const AppConfig(),
     this.authController,
     this.onboardingController,
     this.messagingController,
@@ -30,6 +32,7 @@ class FindoraApp extends StatefulWidget {
     this.adminController,
   });
 
+  final AppConfig config;
   final AuthController? authController;
   final OnboardingController? onboardingController;
   final MessagingController? messagingController;
@@ -150,7 +153,7 @@ class _FindoraAppState extends State<FindoraApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Findora',
+      title: widget.config.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

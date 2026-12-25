@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/responsive/breakpoints.dart';
@@ -112,113 +113,144 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ),
         ];
 
-        return ResponsiveScaffold(
-          destinations: destinations,
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: _selectTab,
-          appBar: AppBar(
-            title: const FindoraWordmark(showTagline: true),
-            actions: [
-              IconButton(
-                tooltip: 'Saved reports',
-                onPressed: () {
-                  Navigator.of(context).pushNamed(AppRoutes.savedReports);
-                },
-                icon: widget.savedReportsController.count > 0
-                    ? Badge.count(
-                        count: widget.savedReportsController.count,
-                        child: const Icon(Icons.bookmarks_outlined),
-                      )
-                    : const Icon(Icons.bookmarks_outlined),
-              ),
-              if (!isCompact && _selectedIndex != 1)
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: FilledButton.icon(
-                    onPressed: () => _openReportTab(ReportType.lost),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Report item'),
+        final tabs = <Widget>[
+          ExploreScreen(
+            items: widget.items,
+            neighbourhood: neighbourhood,
+            savedReportsController: widget.savedReportsController,
+            onReportLostTap: () => _openReportTab(ReportType.lost),
+            onReportFoundTap: () => _openReportTab(ReportType.found),
+            onViewUpdatesTap: () => _selectTab(3),
+            onSaveSearchTap: (filter) {
+              widget.onSaveSearch(filter);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Search saved! You will get alerts for new matches.',
                   ),
                 ),
-            ],
+              );
+            },
           ),
-          floatingActionButton: isCompact && _selectedIndex == 0
-              ? FloatingActionButton.extended(
-                  onPressed: () => _openReportTab(ReportType.lost),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Report'),
-                )
-              : null,
-          body: IndexedStack(
-            index: _selectedIndex,
-            children: [
-              ExploreScreen(
-                items: widget.items,
-                neighbourhood: neighbourhood,
-                savedReportsController: widget.savedReportsController,
-                onReportLostTap: () => _openReportTab(ReportType.lost),
-                onReportFoundTap: () => _openReportTab(ReportType.found),
-                onViewUpdatesTap: () => _selectTab(3),
-                onSaveSearchTap: (filter) {
-                  widget.onSaveSearch(filter);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Search saved! You will get alerts for new matches.',
+          ReportItemScreen(
+            initialReportType: _reportInitialType,
+            neighbourhood: neighbourhood,
+            reporterName: reporterName,
+            defaultContactPreference:
+                widget.preferencesController.defaultContactPreference,
+            defaultPrivacyMode:
+                widget.preferencesController.defaultPrivacyMode,
+            onReportSubmitted: (item) {
+              widget.onReportSubmitted(item);
+              _selectTab(0);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Posted "${item.title}" to Nearby.')),
+              );
+            },
+          ),
+          MessagesInboxScreen(
+            messagingController: widget.messagingController,
+            currentUserName: reporterName,
+            onBrowseNearby: () => _selectTab(0),
+          ),
+          ActivityScreen(
+            notificationsController: widget.notificationsController,
+            items: widget.items,
+            onBrowseNearby: () => _selectTab(0),
+            onOpenMessages: (conversationId) {
+              if (conversationId != null) {
+                widget.messagingController.markAsRead(conversationId);
+                Navigator.of(context).pushNamed(
+                  AppRoutes.chatThread,
+                  arguments: ChatThreadArgs(conversationId: conversationId),
+                );
+              } else {
+                _selectTab(2);
+              }
+            },
+          ),
+          ProfileScreen(
+            authController: widget.authController,
+            savedReportsController: widget.savedReportsController,
+            preferencesController: widget.preferencesController,
+            trustController: widget.trustController,
+            items: widget.items,
+            themeMode: widget.themeMode,
+            onThemeModeChanged: widget.onThemeModeChanged,
+          ),
+        ];
+
+        return CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
+                _selectTab(0),
+            const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
+                _selectTab(1),
+            const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>
+                _selectTab(2),
+            const SingleActivator(LogicalKeyboardKey.digit4, alt: true): () =>
+                _selectTab(3),
+            const SingleActivator(LogicalKeyboardKey.digit5, alt: true): () =>
+                _selectTab(4),
+          },
+          child: Focus(
+            autofocus: true,
+            child: FocusTraversalGroup(
+              policy: OrderedTraversalPolicy(),
+              child: ResponsiveScaffold(
+              destinations: destinations,
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: _selectTab,
+              appBar: AppBar(
+                title: const FindoraWordmark(showTagline: true),
+                actions: [
+                  IconButton(
+                    tooltip: 'Saved reports',
+                    onPressed: () {
+                      Navigator.of(context).pushNamed(AppRoutes.savedReports);
+                    },
+                    icon: widget.savedReportsController.count > 0
+                        ? Badge.count(
+                            count: widget.savedReportsController.count,
+                            child: const Icon(Icons.bookmarks_outlined),
+                          )
+                        : const Icon(Icons.bookmarks_outlined),
+                  ),
+                  if (!isCompact && _selectedIndex != 1)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: FilledButton.icon(
+                        onPressed: () => _openReportTab(ReportType.lost),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Report item'),
                       ),
                     ),
-                  );
-                },
+                ],
               ),
-              ReportItemScreen(
-                initialReportType: _reportInitialType,
-                neighbourhood: neighbourhood,
-                reporterName: reporterName,
-                defaultContactPreference:
-                    widget.preferencesController.defaultContactPreference,
-                defaultPrivacyMode:
-                    widget.preferencesController.defaultPrivacyMode,
-                onReportSubmitted: (item) {
-                  widget.onReportSubmitted(item);
-                  _selectTab(0);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Posted "${item.title}" to Nearby.')),
-                  );
-                },
+              floatingActionButton: isCompact && _selectedIndex == 0
+                  ? FloatingActionButton.extended(
+                      onPressed: () => _openReportTab(ReportType.lost),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Report'),
+                    )
+                  : null,
+              body: IndexedStack(
+                index: _selectedIndex,
+                children: [
+                  for (var i = 0; i < tabs.length; i++)
+                    ExcludeFocus(
+                      excluding: i != _selectedIndex,
+                      child: ExcludeSemantics(
+                        excluding: i != _selectedIndex,
+                        child: tabs[i],
+                      ),
+                    ),
+                ],
               ),
-              MessagesInboxScreen(
-                messagingController: widget.messagingController,
-                currentUserName: reporterName,
-                onBrowseNearby: () => _selectTab(0),
-              ),
-              ActivityScreen(
-                notificationsController: widget.notificationsController,
-                items: widget.items,
-                onBrowseNearby: () => _selectTab(0),
-                onOpenMessages: (conversationId) {
-                  if (conversationId != null) {
-                    widget.messagingController.markAsRead(conversationId);
-                    Navigator.of(context).pushNamed(
-                      AppRoutes.chatThread,
-                      arguments: ChatThreadArgs(conversationId: conversationId),
-                    );
-                  } else {
-                    _selectTab(2);
-                  }
-                },
-              ),
-              ProfileScreen(
-                authController: widget.authController,
-                savedReportsController: widget.savedReportsController,
-                preferencesController: widget.preferencesController,
-                trustController: widget.trustController,
-                items: widget.items,
-                themeMode: widget.themeMode,
-                onThemeModeChanged: widget.onThemeModeChanged,
-              ),
-            ],
+            ),
           ),
-        );
+        ),
+      );
       },
     );
   }

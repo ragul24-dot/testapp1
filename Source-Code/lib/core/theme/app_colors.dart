@@ -20,6 +20,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.textMuted,
     required this.surfaceElevated,
     required this.trustTint,
+    required this.focusRing,
   });
 
   // Friendly, trustworthy community palette
@@ -63,6 +64,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color textMuted;
   final Color surfaceElevated;
   final Color trustTint;
+  final Color focusRing;
 
   static const AppColors light = AppColors(
     lost: Color(0xFFB42318),
@@ -78,6 +80,7 @@ class AppColors extends ThemeExtension<AppColors> {
     textMuted: Color(0xFF4E5B57),
     surfaceElevated: Color(0xFFFFFFFF),
     trustTint: Color(0xFFE7F6F3),
+    focusRing: Color(0xFF004D43),
   );
 
   static const AppColors dark = AppColors(
@@ -94,6 +97,7 @@ class AppColors extends ThemeExtension<AppColors> {
     textMuted: Color(0xFFB2C0BC),
     surfaceElevated: Color(0xFF1D2624),
     trustTint: Color(0xFF142E2A),
+    focusRing: Color(0xFF99F6E4),
   );
 
   static AppColors of(BuildContext context) {
@@ -137,6 +141,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? textMuted,
     Color? surfaceElevated,
     Color? trustTint,
+    Color? focusRing,
   }) {
     return AppColors(
       lost: lost ?? this.lost,
@@ -152,6 +157,7 @@ class AppColors extends ThemeExtension<AppColors> {
       textMuted: textMuted ?? this.textMuted,
       surfaceElevated: surfaceElevated ?? this.surfaceElevated,
       trustTint: trustTint ?? this.trustTint,
+      focusRing: focusRing ?? this.focusRing,
     );
   }
 
@@ -173,6 +179,7 @@ class AppColors extends ThemeExtension<AppColors> {
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
       surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
       trustTint: Color.lerp(trustTint, other.trustTint, t)!,
+      focusRing: Color.lerp(focusRing, other.focusRing, t)!,
     );
   }
 }

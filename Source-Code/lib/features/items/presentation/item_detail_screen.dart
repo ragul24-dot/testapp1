@@ -113,46 +113,54 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-          child: ResponsiveContainer(
-            maxWidth: AppBreakpoints.formMaxWidth + 120,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_item.isFlaggedSuspicious) ...[
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                    padding: const EdgeInsets.all(AppSpacing.sm),
-                    decoration: BoxDecoration(
-                      color: colors.lostContainer,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(
-                        color: colors.lost.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.flag_outlined,
-                          color: colors.lost,
-                          size: AppSizes.iconSm,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            'Flagged for community review: ${_item.suspiciousReason ?? 'Suspicious activity'}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.lost,
-                              fontWeight: FontWeight.w600,
-                            ),
+          child: ResponsiveBuilder(
+            builder: (context, _, constraints) {
+              final twoColumn =
+                  AppBreakpoints.useTwoColumnDetail(constraints.maxWidth);
+              final containerMaxWidth = twoColumn
+                  ? AppBreakpoints.maxContentWidth
+                  : AppBreakpoints.formMaxWidth + 120;
+
+              final flaggedBanner = _item.isFlaggedSuspicious
+                  ? Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        decoration: BoxDecoration(
+                          color: colors.lostContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          border: Border.all(
+                            color: colors.lost.withValues(alpha: 0.35),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ],
-                _buildPhotoSection(theme, colors),
-                const SizedBox(height: AppSpacing.md),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.flag_outlined,
+                              color: colors.lost,
+                              size: AppSizes.iconSm,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Expanded(
+                              child: Text(
+                                'Flagged for community review: ${_item.suspiciousReason ?? 'Suspicious activity'}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.lost,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink();
+
+              final photosWidget = _buildPhotoSection(theme, colors);
+
+              final titleAndMeta = <Widget>[
                 Row(
                   children: [
                     ItemStatusBadge(type: _item.type, status: _item.status),
@@ -197,14 +205,26 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Text(_item.title, style: theme.textTheme.headlineSmall),
+                Semantics(
+                  header: true,
+                  child: Text(_item.title, style: theme.textTheme.headlineSmall),
+                ),
                 const SizedBox(height: AppSpacing.md),
-                Text('Description', style: theme.textTheme.titleMedium),
+                Semantics(
+                  header: true,
+                  child: Text('Description', style: theme.textTheme.titleMedium),
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(_item.description, style: theme.textTheme.bodyLarge),
                 if (_item.additionalNotes != null) ...[
                   const SizedBox(height: AppSpacing.md),
-                  Text('Additional notes', style: theme.textTheme.titleMedium),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Additional notes',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     _item.additionalNotes!,
@@ -213,8 +233,16 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.lg),
-                Text('Location & details', style: theme.textTheme.titleMedium),
+              ];
+
+              final locationSection = <Widget>[
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Location & details',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 Card(
                   child: Padding(
@@ -258,7 +286,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 ),
                 if (_item.location != null) ...[
                   const SizedBox(height: AppSpacing.md),
-                  Text('Location area', style: theme.textTheme.titleMedium),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Location area',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   InteractiveLocationMap(
                     location: _item.location!,
@@ -275,13 +309,27 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.lg),
-                Text('Report timeline', style: theme.textTheme.titleMedium),
+              ];
+
+              final timelineAndActions = <Widget>[
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Report timeline',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 ReportTimelineCard(events: _item.timelineEvents),
                 if (suggestedMatches.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.lg),
-                  Text('Possible matches', style: theme.textTheme.titleMedium),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Possible matches',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   for (var i = 0; i < suggestedMatches.length; i++) ...[
                     MatchSuggestionCard(
@@ -299,11 +347,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ],
                 ],
                 const SizedBox(height: AppSpacing.lg),
-                Text(
-                  _item.type == ReportType.lost
-                      ? 'Owner information'
-                      : 'Reporter information',
-                  style: theme.textTheme.titleMedium,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    _item.type == ReportType.lost
+                        ? 'Owner information'
+                        : 'Reporter information',
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Card(
@@ -489,8 +540,56 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     ),
                   ],
                 ),
-              ],
-            ),
+              ];
+
+              return ResponsiveContainer(
+                maxWidth: containerMaxWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    flaggedBanner,
+                    if (twoColumn)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                photosWidget,
+                                const SizedBox(height: AppSpacing.lg),
+                                ...locationSection,
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.lg),
+                          Expanded(
+                            flex: 6,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ...titleAndMeta,
+                                const SizedBox(height: AppSpacing.lg),
+                                ...timelineAndActions,
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      photosWidget,
+                      const SizedBox(height: AppSpacing.md),
+                      ...titleAndMeta,
+                      const SizedBox(height: AppSpacing.lg),
+                      ...locationSection,
+                      const SizedBox(height: AppSpacing.lg),
+                      ...timelineAndActions,
+                    ],
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -523,11 +622,20 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   children: [
                     Expanded(
                       child: photo.bytes != null
-                          ? Image.memory(photo.bytes!, fit: BoxFit.cover)
-                          : Icon(
-                              Icons.photo_outlined,
-                              size: 48,
-                              color: theme.colorScheme.primary,
+                          ? Image.memory(
+                              photo.bytes!,
+                              fit: BoxFit.cover,
+                              semanticLabel:
+                                  '${_item.title} photo ${index + 1}: ${photo.fileName}',
+                            )
+                          : Semantics(
+                              image: true,
+                              label: 'Photo ${index + 1}: ${photo.fileName}',
+                              child: Icon(
+                                Icons.photo_outlined,
+                                size: 48,
+                                color: theme.colorScheme.primary,
+                              ),
                             ),
                     ),
                     Container(
@@ -564,34 +672,40 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       );
     }
 
-    return Container(
-      height: 164,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: _item.photoLabel != null
-            ? colors.trustTint
-            : theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: colors.borderSubtle),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            _item.photoLabel != null
-                ? Icons.photo_outlined
-                : _item.category.icon,
-            size: 48,
-            color: theme.colorScheme.primary,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            _item.photoLabel ?? _item.category.label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: colors.textMuted,
+    return Semantics(
+      image: true,
+      label: _item.photoLabel != null
+          ? '${_item.category.label} photo preview: ${_item.photoLabel}'
+          : '${_item.category.label} placeholder illustration for ${_item.title}',
+      child: Container(
+        height: 164,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: _item.photoLabel != null
+              ? colors.trustTint
+              : theme.colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: colors.borderSubtle),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              _item.photoLabel != null
+                  ? Icons.photo_outlined
+                  : _item.category.icon,
+              size: 48,
+              color: theme.colorScheme.primary,
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              _item.photoLabel ?? _item.category.label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colors.textMuted,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -608,8 +722,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             height: 200,
             color: AppColors.of(context).trustTint,
             child: photo.bytes != null
-                ? Image.memory(photo.bytes!, fit: BoxFit.contain)
-                : const Icon(Icons.photo_outlined, size: 56),
+                ? Image.memory(
+                    photo.bytes!,
+                    fit: BoxFit.contain,
+                    semanticLabel:
+                        'Expanded view of ${photo.fileName} for ${_item.title}',
+                  )
+                : Semantics(
+                    image: true,
+                    label: 'Preview placeholder for ${photo.fileName}',
+                    child: const Icon(Icons.photo_outlined, size: 56),
+                  ),
           ),
         ),
         actions: [

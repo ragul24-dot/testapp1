@@ -69,11 +69,20 @@ abstract final class AppTheme {
   }) {
     final textTheme = AppTypography.buildTextTheme(scheme);
     final borderSide = BorderSide(color: appColors.borderSubtle, width: 1);
+    final focusOutline = BorderSide(color: appColors.focusRing, width: 2.25);
+
+    WidgetStateProperty<BorderSide?> focusSide(BorderSide? base) {
+      return WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.focused)) return focusOutline;
+        return base;
+      });
+    }
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: scaffoldBackground,
+      focusColor: appColors.focusRing.withValues(alpha: 0.16),
       textTheme: textTheme,
       extensions: <ThemeExtension<dynamic>>[appColors],
       appBarTheme: AppBarTheme(
@@ -110,11 +119,15 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: scheme.primary, width: 1.75),
+          borderSide: BorderSide(color: appColors.focusRing, width: 2.25),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: scheme.error, width: 1.4),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: scheme.error, width: 2.25),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -124,7 +137,7 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: textTheme.labelLarge,
-        ),
+        ).copyWith(side: focusSide(null)),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
@@ -134,7 +147,24 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: textTheme.labelLarge,
-        ),
+        ).copyWith(side: focusSide(borderSide)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, AppSizes.minTouchTarget),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          textStyle: textTheme.labelLarge,
+        ).copyWith(side: focusSide(null)),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(
+            AppSizes.minTouchTarget,
+            AppSizes.minTouchTarget,
+          ),
+        ).copyWith(side: focusSide(null)),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(

@@ -1,0 +1,112 @@
+name: Findora CI & GitHub Deployment
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Analyze & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Source-Code
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: dart analyze --fatal-infos
+
+      - name: Run unit, component, validation & E2E tests
+        run: flutter test --no-pub --reporter expanded
+
+  build-and-deploy:
+    name: Build Release & Deploy
+    needs: analyze-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Source-Code
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Web production bundle
+        run: |
+          flutter build web --release \
+            --dart-define=FINDORA_ENV=${{ vars.FINDORA_ENV || 'production' }} \
+            --dart-define=FINDORA_APP_NAME=${{ vars.FINDORA_APP_NAME || 'Findora' }} \
+            --dart-define=FINDORA_API_BASE_URL=${{ vars.FINDORA_API_BASE_URL || '' }} \
+            --dart-define=FINDORA_ENABLE_GOOGLE_SIGN_IN=${{ vars.FINDORA_ENABLE_GOOGLE_SIGN_IN || 'true' }} \
+            --dart-define=FINDORA_DEFAULT_NEIGHBOURHOOD="${{ vars.FINDORA_DEFAULT_NEIGHBOURHOOD || 'Maple Grove' }}" \
+            --dart-define=FINDORA_MAX_PHOTO_MB=${{ vars.FINDORA_MAX_PHOTO_MB || '10' }}
+
+      - name: Build Android release APK
+        run: |
+          flutter build apk --release \
+            --dart-define=FINDORA_ENV=${{ vars.FINDORA_ENV || 'production' }} \
+            --dart-define=FINDORA_APP_NAME=${{ vars.FINDORA_APP_NAME || 'Findora' }} \
+            --dart-define=FINDORA_API_BASE_URL=${{ vars.FINDORA_API_BASE_URL || '' }} \
+            --dart-define=FINDORA_ENABLE_GOOGLE_SIGN_IN=${{ vars.FINDORA_ENABLE_GOOGLE_SIGN_IN || 'true' }} \
+            --dart-define=FINDORA_DEFAULT_NEIGHBOURHOOD="${{ vars.FINDORA_DEFAULT_NEIGHBOURHOOD || 'Maple Grove' }}" \
+            --dart-define=FINDORA_MAX_PHOTO_MB=${{ vars.FINDORA_MAX_PHOTO_MB || '10' }}
+
+      - name: Upload Web & Android release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: findora-release-builds
+          path: |
+            Source-Code/build/web
+            Source-Code/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: Source-Code/build/web
+
+  deploy-pages:
+    name: Deploy Web to GitHub Pages
+    needs: build-and-deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_GITHUB_PAGES == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -438,10 +438,15 @@ class _PhotoThumbnailCard extends StatelessWidget {
                           ? Image.memory(
                               photo.bytes!,
                               fit: BoxFit.cover,
+                              semanticLabel: 'Uploaded photo ${photo.fileName}',
                             )
-                          : Icon(
-                              Icons.photo_outlined,
-                              color: theme.colorScheme.primary,
+                          : Semantics(
+                              image: true,
+                              label: 'Photo placeholder for ${photo.fileName}',
+                              child: Icon(
+                                Icons.photo_outlined,
+                                color: theme.colorScheme.primary,
+                              ),
                             ),
                     ),
                   ),

@@ -244,7 +244,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   SizedBox(
-                    height: 44,
+                    height: 50,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: ItemCategory.values.length,

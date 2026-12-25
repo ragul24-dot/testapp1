@@ -50,35 +50,43 @@ class NeighbourhoodItemCard extends StatelessWidget {
                     Image.memory(
                       item.photos.first.bytes!,
                       fit: BoxFit.cover,
+                      semanticLabel:
+                          '${item.type == ReportType.lost ? 'Lost' : 'Found'} item photo for ${item.title}',
                     )
                   else
-                    Container(
-                      color: colors.trustTint,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            item.category.icon,
-                            color: theme.colorScheme.primary,
-                            size: 36,
-                          ),
-                          if (item.primaryPhotoLabel != null) ...[
-                            const SizedBox(height: 4),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.md,
-                              ),
-                              child: Text(
-                                item.primaryPhotoLabel!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: colors.textMuted,
+                    Semantics(
+                      image: true,
+                      label: item.primaryPhotoLabel != null
+                          ? '${item.category.label} preview: ${item.primaryPhotoLabel}'
+                          : '${item.category.label} item illustration for ${item.title}',
+                      child: Container(
+                        color: colors.trustTint,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              item.category.icon,
+                              color: theme.colorScheme.primary,
+                              size: 36,
+                            ),
+                            if (item.primaryPhotoLabel != null) ...[
+                              const SizedBox(height: 4),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                ),
+                                child: Text(
+                                  item.primaryPhotoLabel!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: colors.textMuted,
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   Positioned(
@@ -244,10 +252,14 @@ class NeighbourhoodItemCard extends StatelessWidget {
                       ),
                       if (item.location?.isApproximate ?? false) ...[
                         const SizedBox(width: AppSpacing.xxs),
-                        Icon(
-                          Icons.shield_outlined,
-                          size: 14,
-                          color: theme.colorScheme.primary,
+                        Tooltip(
+                          message: 'Privacy-friendly approximate area',
+                          child: Icon(
+                            Icons.shield_outlined,
+                            size: 14,
+                            color: theme.colorScheme.primary,
+                            semanticLabel: 'Approximate privacy zone',
+                          ),
                         ),
                       ],
                       if (onToggleSaved != null) ...[
@@ -257,12 +269,10 @@ class NeighbourhoodItemCard extends StatelessWidget {
                           tooltip: isSaved
                               ? 'Remove bookmark ${item.title}'
                               : 'Bookmark ${item.title}',
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 34,
-                            height: 34,
+                          constraints: const BoxConstraints(
+                            minWidth: AppSizes.minTouchTarget,
+                            minHeight: AppSizes.minTouchTarget,
                           ),
-                          padding: EdgeInsets.zero,
                           iconSize: 20,
                           color: isSaved
                               ? theme.colorScheme.primary
