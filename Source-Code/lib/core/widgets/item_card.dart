@@ -11,10 +11,14 @@ class NeighbourhoodItemCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.onTap,
+    this.isSaved = false,
+    this.onToggleSaved,
   });
 
   final ItemReport item;
   final VoidCallback onTap;
+  final bool isSaved;
+  final VoidCallback? onToggleSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -244,6 +248,30 @@ class NeighbourhoodItemCard extends StatelessWidget {
                           Icons.shield_outlined,
                           size: 14,
                           color: theme.colorScheme.primary,
+                        ),
+                      ],
+                      if (onToggleSaved != null) ...[
+                        const SizedBox(width: AppSpacing.xxs),
+                        IconButton(
+                          onPressed: onToggleSaved,
+                          tooltip: isSaved
+                              ? 'Remove bookmark ${item.title}'
+                              : 'Bookmark ${item.title}',
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 34,
+                            height: 34,
+                          ),
+                          padding: EdgeInsets.zero,
+                          iconSize: 20,
+                          color: isSaved
+                              ? theme.colorScheme.primary
+                              : colors.textMuted,
+                          icon: Icon(
+                            isSaved
+                                ? Icons.bookmark
+                                : Icons.bookmark_border,
+                          ),
                         ),
                       ],
                     ],

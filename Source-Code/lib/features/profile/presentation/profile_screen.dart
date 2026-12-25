@@ -9,17 +9,20 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_user.dart';
+import '../../saved/application/saved_reports_controller.dart';
 
-/// Neighbour profile, appearance settings, and account logout screen.
+/// Neighbour profile, saved reports link, appearance settings, and account logout screen.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     super.key,
     required this.authController,
+    required this.savedReportsController,
     required this.themeMode,
     required this.onThemeModeChanged,
   });
 
   final AuthController authController;
+  final SavedReportsController savedReportsController;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
@@ -110,10 +113,35 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 const SectionHeader(
-                  title: 'Guide',
-                  subtitle: 'Review how reporting, connecting, and updates work.',
+                  title: 'Saved & Guide',
+                  subtitle: 'Organize bookmarked items or review the app tour.',
                 ),
                 const SizedBox(height: AppSpacing.sm),
+                ListenableBuilder(
+                  listenable: savedReportsController,
+                  builder: (context, _) {
+                    final count = savedReportsController.count;
+                    return Card(
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.bookmarks_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
+                        title: const Text('Saved reports'),
+                        subtitle: Text(
+                          '$count bookmarked ${count == 1 ? 'item' : 'items'}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).pushNamed(
+                            AppRoutes.savedReports,
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpacing.xs),
                 Card(
                   child: ListTile(
                     leading: Icon(

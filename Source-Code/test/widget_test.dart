@@ -19,6 +19,8 @@ import 'package:findora/features/matching/domain/match_suggestion.dart';
 import 'package:findora/features/messaging/application/chat_privacy_guard.dart';
 import 'package:findora/features/notifications/domain/app_notification.dart';
 import 'package:findora/features/onboarding/application/onboarding_controller.dart';
+import 'package:findora/features/saved/application/saved_reports_controller.dart';
+import 'package:findora/features/saved/domain/saved_report_entry.dart';
 import 'package:findora/features/report/application/photo_processor.dart';
 
 AuthController _signedInController() {
@@ -221,6 +223,32 @@ void main() {
     expect(top.factorScores['location'], greaterThan(0));
     expect(top.factorScores['keywords'], greaterThan(0));
     expect(top.factorScores['description'], greaterThan(0));
+  });
+
+  test('SavedReportsController bookmarks, organizes folders, and removes items', () {
+    final controller = SavedReportsController();
+    expect(controller.isSaved('item-102'), isTrue);
+    expect(controller.isSaved('item-101'), isFalse);
+
+    final added = controller.toggleSaved('item-101');
+    expect(added, isTrue);
+    expect(controller.count, 2);
+
+    controller.moveToFolder('item-101', SavedFolder.possibleMatches);
+    expect(controller.countInFolder(SavedFolder.possibleMatches), 1);
+
+    final matchesOnly = controller.resolveItems(
+      sampleNeighbourhoodItems,
+      folder: SavedFolder.possibleMatches,
+    );
+    expect(matchesOnly.map((e) => e.item.id), ['item-101']);
+
+    controller.removeSaved('item-101');
+    expect(controller.isSaved('item-101'), isFalse);
+    expect(controller.count, 1);
+
+    controller.clearAll();
+    expect(controller.count, 0);
   });
 
   test('Cards use friendly rounded corners', () {
@@ -1336,6 +1364,65 @@ void main() {
     await tester.ensureVisible(find.text('Possible matches'));
     expect(find.text('Possible matches'), findsOneWidget);
     expect(find.text('Silver house keys with green fabric tag'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Save Reports allows bookmarking, organizing folders, and removing saved items',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      FindoraApp(
+        authController: _signedInController(),
+        onboardingController: _completedOnboarding(),
+      ),
+    );
+
+    // Bookmark the first feed card (scroll it comfortably into center of viewport)
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -750));
+    await tester.pumpAndSettle();
+
+    final firstBookmark = find.byTooltip(
+      'Bookmark Silver keyring with green lanyard',
+    );
+    await tester.tap(firstBookmark);
+    await tester.pumpAndSettle();
+
+    // Open Saved Reports page from AppBar
+    await tester.tap(find.byTooltip('Saved reports'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Saved Reports'), findsOneWidget);
+    expect(find.text('All (2)'), findsOneWidget);
+    expect(find.text('Silver keyring with green lanyard'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, -350));
+    await tester.pumpAndSettle();
+    expect(find.text('Orange tabby cat wearing blue collar'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, 350));
+    await tester.pumpAndSettle();
+
+    // Move Silver keyring to Possible matches folder and filter
+    await tester.tap(find.text('Move').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Possible matches').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Possible matches (1)'), findsOneWidget);
+    await tester.tap(find.text('Possible matches (1)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Silver keyring with green lanyard'), findsOneWidget);
+    expect(find.text('Orange tabby cat wearing blue collar'), findsNothing);
+
+    // Remove saved item from folder
+    await tester.tap(find.text('Remove').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing in this folder'), findsOneWidget);
   });
 
   testWidgets('Dark theme toggle updates appearance cleanly', (tester) async {

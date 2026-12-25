@@ -15,6 +15,8 @@ import '../../features/notifications/application/notifications_controller.dart';
 import '../../features/onboarding/application/onboarding_controller.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/report/presentation/report_item_screen.dart';
+import '../../features/saved/application/saved_reports_controller.dart';
+import '../../features/saved/presentation/saved_reports_screen.dart';
 import '../../features/shell/presentation/main_shell_screen.dart';
 import 'app_routes.dart';
 
@@ -26,6 +28,7 @@ abstract final class AppRouter {
     required AuthController authController,
     required MessagingController messagingController,
     required NotificationsController notificationsController,
+    required SavedReportsController savedReportsController,
     required ThemeMode themeMode,
     required ValueChanged<ThemeMode> onThemeModeChanged,
     required List<ItemReport> items,
@@ -57,6 +60,7 @@ abstract final class AppRouter {
                 authController: authController,
                 messagingController: messagingController,
                 notificationsController: notificationsController,
+                savedReportsController: savedReportsController,
                 themeMode: themeMode,
                 onThemeModeChanged: onThemeModeChanged,
                 items: items,
@@ -119,6 +123,7 @@ abstract final class AppRouter {
             builder: (context) => ItemDetailScreen(
               item: args.item,
               allItems: items,
+              savedReportsController: savedReportsController,
               onItemUpdated: onItemUpdated,
               onStartSecureChat: (item, initialMessage) {
                 final conversation =
@@ -158,6 +163,15 @@ abstract final class AppRouter {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => MatchesScreen(items: items),
+        );
+
+      case AppRoutes.savedReports:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => SavedReportsScreen(
+            savedReportsController: savedReportsController,
+            allItems: items,
+          ),
         );
 
       default:

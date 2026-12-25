@@ -11,6 +11,7 @@ import '../../location/presentation/widgets/interactive_location_map.dart';
 import '../../matching/application/item_matcher.dart';
 import '../../matching/presentation/widgets/match_suggestion_card.dart';
 import '../../report/domain/report_photo.dart';
+import '../../saved/application/saved_reports_controller.dart';
 import '../domain/item_model.dart';
 import 'widgets/contact_reporter_sheet.dart';
 import 'widgets/report_timeline_card.dart';
@@ -22,12 +23,14 @@ class ItemDetailScreen extends StatefulWidget {
     super.key,
     required this.item,
     this.allItems = const [],
+    this.savedReportsController,
     this.onItemUpdated,
     this.onStartSecureChat,
   });
 
   final ItemReport item;
   final List<ItemReport> allItems;
+  final SavedReportsController? savedReportsController;
   final ValueChanged<ItemReport>? onItemUpdated;
   final String Function(ItemReport item, String initialMessage)?
       onStartSecureChat;
@@ -70,6 +73,33 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       appBar: AppBar(
         title: const Text('Report Details'),
         actions: [
+          if (widget.savedReportsController != null)
+            ListenableBuilder(
+              listenable: widget.savedReportsController!,
+              builder: (context, _) {
+                final saved = widget.savedReportsController!.isSaved(_item.id);
+                return IconButton(
+                  tooltip: saved ? 'Remove bookmark' : 'Bookmark report',
+                  onPressed: () {
+                    final nowSaved =
+                        widget.savedReportsController!.toggleSaved(_item.id);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          nowSaved
+                              ? 'Saved "${_item.title}" to bookmarks.'
+                              : 'Removed "${_item.title}" from saved.',
+                        ),
+                      ),
+                    );
+                  },
+                  icon: Icon(
+                    saved ? Icons.bookmark : Icons.bookmark_border,
+                    color: saved ? theme.colorScheme.primary : null,
+                  ),
+                );
+              },
+            ),
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.md),
             child: ItemStatusBadge(type: _item.type, status: _item.status),

@@ -10,6 +10,7 @@ import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/item_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../matching/application/item_matcher.dart';
+import '../../saved/application/saved_reports_controller.dart';
 import '../domain/feed_filter.dart';
 import '../domain/item_model.dart';
 import 'widgets/advanced_filter_sheet.dart';
@@ -24,6 +25,7 @@ class ExploreScreen extends StatefulWidget {
     required this.onReportLostTap,
     required this.onReportFoundTap,
     required this.onViewUpdatesTap,
+    this.savedReportsController,
     this.onSaveSearchTap,
     this.neighbourhood = 'Maple Grove',
   });
@@ -32,6 +34,7 @@ class ExploreScreen extends StatefulWidget {
   final VoidCallback onReportLostTap;
   final VoidCallback onReportFoundTap;
   final VoidCallback onViewUpdatesTap;
+  final SavedReportsController? savedReportsController;
   final ValueChanged<FeedFilter>? onSaveSearchTap;
   final String neighbourhood;
 
@@ -376,10 +379,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       return Column(
                         children: [
                           for (var i = 0; i < filtered.length; i++) ...[
-                            NeighbourhoodItemCard(
-                              item: filtered[i],
-                              onTap: () => _openDetails(context, filtered[i]),
-                            ),
+                            _buildItemCard(filtered[i]),
                             if (i < filtered.length - 1)
                               const SizedBox(height: AppSpacing.sm),
                           ],
@@ -400,10 +400,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               .map(
                                 (item) => SizedBox(
                                   width: cardWidth,
-                                  child: NeighbourhoodItemCard(
-                                    item: item,
-                                    onTap: () => _openDetails(context, item),
-                                  ),
+                                  child: _buildItemCard(item),
                                 ),
                               )
                               .toList(),
@@ -434,6 +431,40 @@ class _ExploreScreenState extends State<ExploreScreen> {
     setState(() {
       _filter = _filter.clearAll();
     });
+  }
+
+  Widget _buildItemCard(ItemReport item) {
+    final savedCtrl = widget.savedReportsController;
+    if (savedCtrl == null) {
+      return NeighbourhoodItemCard(
+        item: item,
+        onTap: () => _openDetails(context, item),
+      );
+    }
+
+    return ListenableBuilder(
+      listenable: savedCtrl,
+      builder: (context, _) {
+        final saved = savedCtrl.isSaved(item.id);
+        return NeighbourhoodItemCard(
+          item: item,
+          isSaved: saved,
+          onToggleSaved: () {
+            final nowSaved = savedCtrl.toggleSaved(item.id);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  nowSaved
+                      ? 'Saved "${item.title}" to bookmarks.'
+                      : 'Removed "${item.title}" from saved.',
+                ),
+              ),
+            );
+          },
+          onTap: () => _openDetails(context, item),
+        );
+      },
+    );
   }
 
   void _openDetails(BuildContext context, ItemReport item) {

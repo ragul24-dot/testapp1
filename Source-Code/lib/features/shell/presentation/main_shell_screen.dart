@@ -14,6 +14,7 @@ import '../../messaging/presentation/messages_inbox_screen.dart';
 import '../../notifications/application/notifications_controller.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../report/presentation/report_item_screen.dart';
+import '../../saved/application/saved_reports_controller.dart';
 
 /// Top-level adaptive shell connecting Findora's primary mobile-first tabs.
 class MainShellScreen extends StatefulWidget {
@@ -22,6 +23,7 @@ class MainShellScreen extends StatefulWidget {
     required this.authController,
     required this.messagingController,
     required this.notificationsController,
+    required this.savedReportsController,
     required this.themeMode,
     required this.onThemeModeChanged,
     required this.items,
@@ -32,6 +34,7 @@ class MainShellScreen extends StatefulWidget {
   final AuthController authController;
   final MessagingController messagingController;
   final NotificationsController notificationsController;
+  final SavedReportsController savedReportsController;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final List<ItemReport> items;
@@ -68,6 +71,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       listenable: Listenable.merge([
         widget.messagingController,
         widget.notificationsController,
+        widget.savedReportsController,
       ]),
       builder: (context, _) {
         final destinations = [
@@ -107,6 +111,18 @@ class _MainShellScreenState extends State<MainShellScreen> {
           appBar: AppBar(
             title: const FindoraWordmark(showTagline: true),
             actions: [
+              IconButton(
+                tooltip: 'Saved reports',
+                onPressed: () {
+                  Navigator.of(context).pushNamed(AppRoutes.savedReports);
+                },
+                icon: widget.savedReportsController.count > 0
+                    ? Badge.count(
+                        count: widget.savedReportsController.count,
+                        child: const Icon(Icons.bookmarks_outlined),
+                      )
+                    : const Icon(Icons.bookmarks_outlined),
+              ),
               if (!isCompact && _selectedIndex != 1)
                 Padding(
                   padding: const EdgeInsets.only(right: 16),
@@ -131,6 +147,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
               ExploreScreen(
                 items: widget.items,
                 neighbourhood: neighbourhood,
+                savedReportsController: widget.savedReportsController,
                 onReportLostTap: () => _openReportTab(ReportType.lost),
                 onReportFoundTap: () => _openReportTab(ReportType.found),
                 onViewUpdatesTap: () => _selectTab(3),
@@ -180,6 +197,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
               ),
               ProfileScreen(
                 authController: widget.authController,
+                savedReportsController: widget.savedReportsController,
                 themeMode: widget.themeMode,
                 onThemeModeChanged: widget.onThemeModeChanged,
               ),

@@ -10,9 +10,10 @@ import '../features/items/domain/item_model.dart';
 import '../features/messaging/application/messaging_controller.dart';
 import '../features/notifications/application/notifications_controller.dart';
 import '../features/onboarding/application/onboarding_controller.dart';
+import '../features/saved/application/saved_reports_controller.dart';
 
 /// Root Findora application widget configuring themes, routing, onboarding,
-/// auth, messaging, and notifications state.
+/// auth, messaging, notifications, and saved reports state.
 class FindoraApp extends StatefulWidget {
   const FindoraApp({
     super.key,
@@ -20,12 +21,14 @@ class FindoraApp extends StatefulWidget {
     this.onboardingController,
     this.messagingController,
     this.notificationsController,
+    this.savedReportsController,
   });
 
   final AuthController? authController;
   final OnboardingController? onboardingController;
   final MessagingController? messagingController;
   final NotificationsController? notificationsController;
+  final SavedReportsController? savedReportsController;
 
   @override
   State<FindoraApp> createState() => _FindoraAppState();
@@ -40,6 +43,8 @@ class _FindoraAppState extends State<FindoraApp> {
   late final bool _ownsMessagingController;
   late final NotificationsController _notificationsController;
   late final bool _ownsNotificationsController;
+  late final SavedReportsController _savedReportsController;
+  late final bool _ownsSavedReportsController;
 
   ThemeMode _themeMode = ThemeMode.system;
   final List<ItemReport> _items = List<ItemReport>.from(sampleNeighbourhoodItems);
@@ -57,6 +62,9 @@ class _FindoraAppState extends State<FindoraApp> {
     _ownsNotificationsController = widget.notificationsController == null;
     _notificationsController =
         widget.notificationsController ?? NotificationsController();
+    _ownsSavedReportsController = widget.savedReportsController == null;
+    _savedReportsController =
+        widget.savedReportsController ?? SavedReportsController();
   }
 
   @override
@@ -65,6 +73,7 @@ class _FindoraAppState extends State<FindoraApp> {
     if (_ownsOnboardingController) _onboardingController.dispose();
     if (_ownsMessagingController) _messagingController.dispose();
     if (_ownsNotificationsController) _notificationsController.dispose();
+    if (_ownsSavedReportsController) _savedReportsController.dispose();
     super.dispose();
   }
 
@@ -120,6 +129,7 @@ class _FindoraAppState extends State<FindoraApp> {
         authController: _authController,
         messagingController: _messagingController,
         notificationsController: _notificationsController,
+        savedReportsController: _savedReportsController,
         themeMode: _themeMode,
         onThemeModeChanged: _handleThemeChanged,
         items: _items,
